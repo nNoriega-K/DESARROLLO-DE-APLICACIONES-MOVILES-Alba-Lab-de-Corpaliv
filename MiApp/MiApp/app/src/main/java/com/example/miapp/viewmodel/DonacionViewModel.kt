@@ -3,7 +3,6 @@ package com.example.miapp.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.miapp.data.local.AppDatabase
 import com.example.miapp.data.model.Campo
 import com.example.miapp.data.model.DonacionConfirmada
 import com.example.miapp.data.model.DonacionErrores
@@ -11,7 +10,6 @@ import com.example.miapp.data.model.DonacionForm
 import com.example.miapp.data.model.Ubicacion
 import com.example.miapp.data.repository.DonacionRepository
 import com.example.miapp.data.repository.UbicacionRepository
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,8 +24,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 class DonacionViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repositorio =
-        DonacionRepository(AppDatabase.getInstance(application).donacionDao())
+    // Las donaciones se envian a donacion-service (a traves del api-gateway, con el JWT)
+    private val repositorio = DonacionRepository()
 
     private val _form = MutableStateFlow(DonacionForm())
     val form: StateFlow<DonacionForm> = _form.asStateFlow()
@@ -127,8 +125,8 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
             _procesando.value = true
             _errorGuardado.value = null
             try {
-                delay(1_500) // Simula el procesamiento del pago: no hay ningun cobro real
-                // Se guarda la donacion en la base de datos (sin datos de tarjeta)
+                // El pago sigue siendo simulado (no hay ningun cobro real), pero la donacion
+                // se registra en el backend. La tarjeta y el CVV NO se envian.
                 repositorio.guardar(datos)
                 _confirmacion.value = DonacionConfirmada(
                     nombre = datos.nombre.trim(),
@@ -141,7 +139,8 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
                 _mostrarSugerencias.value = false
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _errorGuardado.value = "No se pudo guardar la donación. Inténtalo de nuevo."
+                _errorGuardado.value =
+                    mensajeDeError(e, "No se pudo guardar la donación. Inténtalo de nuevo.")
             } finally {
                 _procesando.value = false
             }

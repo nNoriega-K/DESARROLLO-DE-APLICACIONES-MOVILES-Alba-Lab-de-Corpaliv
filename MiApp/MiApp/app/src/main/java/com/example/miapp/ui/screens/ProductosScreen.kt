@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,10 +37,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,8 +62,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.data.model.Producto
-import com.example.miapp.data.repository.ProductoRepository
 import com.example.miapp.ui.components.CampoDesplegable
+import com.example.miapp.ui.components.CargandoDatos
+import com.example.miapp.ui.components.ErrorDeCarga
 import com.example.miapp.ui.components.ContenidoCentrado
 import com.example.miapp.ui.components.SelectorCantidad
 import com.example.miapp.ui.components.escalaAlPresionar
@@ -68,6 +72,8 @@ import com.example.miapp.util.formatoPesos
 import com.example.miapp.util.textoUnidades
 import com.example.miapp.viewmodel.CarritoOperaciones
 import com.example.miapp.viewmodel.CarritoViewModel
+import com.example.miapp.viewmodel.EstadoCarga
+import com.example.miapp.viewmodel.ProductosViewModel
 
 // Desde este ancho el catalogo pasa de 2 a 3 columnas y la ficha se acomoda en 2 columnas
 // (imagen a la izquierda, datos a la derecha). Es el mismo limite que usa Donaciones.
@@ -85,8 +91,20 @@ private const val PROPORCION_FOTO = 700f / 900f
 fun ProductosScreen(
     modifier: Modifier = Modifier,
     onIrAlCarrito: () -> Unit = {},
-    carritoViewModel: CarritoViewModel = viewModel()
+    carritoViewModel: CarritoViewModel = viewModel(),
+    productosViewModel: ProductosViewModel = viewModel()
 ) {
+    // El catalogo viene de producto-service (a traves del api-gateway)
+    val estado by productosViewModel.estado.collectAsState()
+    val productos = when (val e = estado) {
+        is EstadoCarga.Listo -> e.datos
+        else -> emptyList()
+    }
+
+    // Se descarga al abrir la pantalla. Si antes fallo (por ejemplo, el token vencio y el
+    // usuario volvio a iniciar sesion), se intenta de nuevo automaticamente.
+    LaunchedEffect(Unit) { productosViewModel.cargarSiHaceFalta() }
+
     // rememberSaveable: la ficha abierta no se pierde al rotar el telefono
     var idSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -96,7 +114,7 @@ fun ProductosScreen(
     val aviso by carritoViewModel.avisoAgregado.collectAsState()
 
     val seleccionado = idSeleccionado?.let { id ->
-        ProductoRepository.productos.firstOrNull { it.id == id }
+        productos.firstOrNull { it.id == id }
     }
 
     // Con la ficha abierta, "atras" vuelve al catalogo en vez de salir de la pantalla
@@ -111,7 +129,15 @@ fun ProductosScreen(
         label = "catalogoYFicha"
     ) { producto ->
         if (producto == null) {
-            Catalogo(onProductoClick = { idSeleccionado = it.id })
+            when (val e = estado) {
+                EstadoCarga.Cargando -> CargandoDatos("Cargando productos...")
+                is EstadoCarga.Error -> ErrorDeCarga(e.mensaje, onReintentar = productosViewModel::cargar)
+                is EstadoCarga.Listo -> Catalogo(
+                    productos = e.datos,
+                    onProductoClick = { idSeleccionado = it.id },
+                    onRecargar = productosViewModel::cargar
+                )
+            }
         } else {
             FichaProducto(
                 producto = producto,
@@ -161,7 +187,11 @@ fun ProductosScreen(
 // ---------------------------------------------------------------------------------
 
 @Composable
-private fun Catalogo(onProductoClick: (Producto) -> Unit) {
+private fun Catalogo(
+    productos: List<Producto>,
+    onProductoClick: (Producto) -> Unit,
+    onRecargar: () -> Unit
+) {
     ContenidoCentrado(anchoMaximo = 1000.dp) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val columnas = if (maxWidth >= ANCHO_DOS_COLUMNAS) 3 else 2
@@ -176,11 +206,22 @@ private fun Catalogo(onProductoClick: (Producto) -> Unit) {
                 // El titulo ocupa todo el ancho de la grilla
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Productos", style = MaterialTheme.typography.headlineMedium)
+                        // Recargar: trae otra vez el catalogo del backend (por ejemplo, despues de
+                        // que el administrador agrega, edita o borra un producto)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Productos",
+                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = onRecargar) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Recargar productos")
+                            }
+                        }
                         Text("Con tu compra apoyas el trabajo de Alba Lab. Toca un producto para ver el detalle.")
                     }
                 }
-                items(ProductoRepository.productos, key = { it.id }) { producto ->
+                items(productos, key = { it.id }) { producto ->
                     TarjetaProducto(producto, onClick = { onProductoClick(producto) })
                 }
             }

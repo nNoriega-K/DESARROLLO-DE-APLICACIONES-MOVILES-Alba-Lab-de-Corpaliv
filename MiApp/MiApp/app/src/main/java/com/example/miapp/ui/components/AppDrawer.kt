@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -27,6 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,6 +49,9 @@ private const val ALTURA_COMPACTA_DP = 500
 fun AppDrawer(
     pantallaActual: Pantalla,
     onPantallaSeleccionada: (Pantalla) -> Unit,
+    pantallas: List<Pantalla> = Pantalla.entries,
+    correoSesion: String? = null,
+    onCerrarSesion: () -> Unit = {},
     contenido: @Composable (abrirMenu: () -> Unit) -> Unit
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -64,8 +71,8 @@ fun AppDrawer(
                         CabeceraMenu()
                     }
 
-                    // Un item por cada pantalla definida en el enum Pantalla
-                    Pantalla.entries.forEachIndexed { indice, pantalla ->
+                    // Un item por cada pantalla del menu (Administrar solo para ADMIN)
+                    pantallas.forEachIndexed { indice, pantalla ->
                         EntradaEscalonada(indice = indice + 1, activo = menuAbierto) {
                             NavigationDrawerItem(
                                 label = { Text(pantalla.titulo) },
@@ -76,6 +83,30 @@ fun AppDrawer(
                                 },
                                 modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                             )
+                        }
+                    }
+
+                    // Sesion del backend: quien ingreso y opcion para salir
+                    if (correoSesion != null) {
+                        EntradaEscalonada(indice = pantallas.size + 1, activo = menuAbierto) {
+                            Column {
+                                HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+                                Text(
+                                    text = "Sesión: $correoSesion",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
+                                )
+                                NavigationDrawerItem(
+                                    label = { Text("Cerrar sesión") },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
+                                    selected = false,
+                                    onClick = {
+                                        onCerrarSesion()
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                                )
+                            }
                         }
                     }
                 }

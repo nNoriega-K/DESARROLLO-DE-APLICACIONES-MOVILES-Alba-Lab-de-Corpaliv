@@ -2,7 +2,7 @@ package com.example.miapp.data.model
 
 import androidx.annotation.DrawableRes
 
-// Un producto del catalogo de la tienda (por ahora vive en ProductoRepository, no en la base de datos)
+// Un producto del catalogo de la tienda. Viene de producto-service (ver ProductoRepository).
 data class Producto(
     val id: String,             // identificador interno, unico (se usa en el carrito)
     val sku: String,
