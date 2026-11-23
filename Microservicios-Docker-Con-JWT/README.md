@@ -65,8 +65,36 @@ Reglas del producto: nombre de 3 a 255 caracteres, precio entre 1 y 10.000.000, 
 - Como es `http` y no `https`, la app trae `res/xml/network_security_config.xml`, que permite http **solo** hacia `10.0.2.2` / `localhost`. En un teléfono real agrega ahí la IP de tu PC y cámbiala en `ApiConfig.URL_BASE` (`data/remote/ApiClient.kt`).
 - Las imágenes siguen en la app: se asocian por el campo `imagen`.
 
+## Documentación Swagger (en el navegador)
+Con el backend arriba, abre **http://localhost:9090/swagger-ui.html**. Es un solo Swagger para los tres microservicios: arriba a la derecha, en **Select a definition**, eliges *Usuarios (auth-service)*, *Productos (producto-service)* o *Donaciones (donacion-service)*.
+
+- Cada endpoint tiene su descripción, los códigos de respuesta y un ejemplo de body listo.
+- Para probar un endpoint con **Try it out**: primero haz login en *Usuarios* (`POST /auth/login`), copia el `token`, ve a Productos o Donaciones, toca **Authorize** y pégalo (sin la palabra Bearer). Para crear, editar o borrar productos usa el token de `admin@albalab.cl`.
+- Las pruebas salen por el gateway (`http://localhost:9090`), igual que la app y Postman.
+- Cada servicio también tiene su Swagger propio: `http://localhost:9094/swagger-ui.html` (auth), `:9093` (productos) y `:9095` (donaciones). El JSON OpenAPI está en `/v3/api-docs`.
+
+Cómo está armado: cada microservicio usa `springdoc-openapi-starter-webmvc-ui` 3.0.3 (para Spring Boot 4) y genera su documentación desde los controladores (`@Tag`, `@Operation`, `@Schema`). El gateway usa `springdoc-openapi-starter-webflux-ui` 2.6.0 (Spring Boot 3.3) y junta las tres: las rutas `/doc/auth`, `/doc/productos` y `/doc/donaciones` llevan al `/v3/api-docs` de cada servicio.
+
+## Probar con Postman
+En la carpeta `postman/` hay una colección lista con **24 requests** y sus pruebas automáticas:
+
+| Carpeta | Qué hace |
+|---|---|
+| 1. Usuarios (registro y login) | Registrar, registro repetido, login usuario, login admin, clave incorrecta |
+| 2. Productos (CRUD) | Crear (admin) → listar → ver → actualizar (admin) → eliminar (admin) → ver eliminado (404) |
+| 3. Donaciones (CRUD) | Crear → listar → ver → actualizar → eliminar → ver eliminada (404) |
+| 4. Seguridad y validaciones | 401 sin token y con token alterado, 403 usuario normal, 400 datos inválidos, 404 |
+
+1. En Postman: **Import** → arrastra los dos archivos de `postman/` (la colección y el environment `MiApp Local`).
+2. Arriba a la derecha elige el environment **MiApp Local**.
+3. Con el backend arriba, ejecuta las carpetas en orden, o toda la colección con **Run collection**.
+
+Los logins guardan los tokens (`tokenUsuario`, `tokenAdmin`) y los "Crear" guardan los ids (`productoId`, `donacionId`) en el environment: no hay que copiar nada a mano. "Registrar usuario" crea un correo nuevo en cada envío, así se puede correr las veces que quieras.
+
+Por línea de comandos (opcional, con Node instalado): `npx newman run postman/MiApp-AlbaLab.postman_collection.json -e postman/MiApp-Local.postman_environment.json`
+
 ## Probar que la app se conecta (sin abrir Android Studio)
-`prueba-app/probar-backend.jar` usa **el mismo código de red de la app** (`data/remote` de MiApp) y hace el recorrido completo: registro → login → catálogo → donar → editar → historial → eliminar, la administración de productos con la cuenta ADMIN (crear, editar, borrar) y los casos de error (sin token, 403 para un USER, 404, datos inválidos, token alterado, backend apagado).
+`prueba-app/probar-backend.jar` es un probador por línea de comandos (hecho en Kotlin, sin Retrofit; la app ahora usa Retrofit) que llama a los mismos endpoints que la app y hace el recorrido completo: registro → login → catálogo → donar → editar → historial → eliminar, la administración de productos con la cuenta ADMIN (crear, editar, borrar) y los casos de error (sin token, 403 para un USER, 404, datos inválidos, token alterado, backend apagado).
 
 ```
 docker compose up -d --build

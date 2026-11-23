@@ -29,3 +29,39 @@ spring:
           uri: http://donacion-service:9095
           predicates:
             - Path=/donaciones/**
+
+        # Documentacion Swagger de cada microservicio: /doc/xxx -> /v3/api-docs del servicio
+        - id: auth-docs
+          uri: http://auth-service:9094
+          predicates:
+            - Path=/doc/auth
+          filters:
+            - SetPath=/v3/api-docs
+
+        - id: producto-docs
+          uri: http://producto-service:9093
+          predicates:
+            - Path=/doc/productos
+          filters:
+            - SetPath=/v3/api-docs
+
+        - id: donacion-docs
+          uri: http://donacion-service:9095
+          predicates:
+            - Path=/doc/donaciones
+          filters:
+            - SetPath=/v3/api-docs
+
+# Swagger UI unificado: http://localhost:9090/swagger-ui.html
+# Arriba a la derecha ("Select a definition") se elige el microservicio.
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Usuarios (auth-service)
+        url: /doc/auth
+      - name: Productos (producto-service)
+        url: /doc/productos
+      - name: Donaciones (donacion-service)
+        url: /doc/donaciones
+    urls-primary-name: Usuarios (auth-service)

@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-// Todas las rutas exigen un JWT valido (el que entrega auth-service en /auth/login).
+// Todas las rutas de productos exigen un JWT valido (el que entrega auth-service en /auth/login).
 // - Ver el catalogo (GET): cualquier usuario con sesion.
 // - Crear, editar y borrar (POST, PUT, DELETE): solo el rol ADMIN (claim "role" del token).
 // La clave SECRET llega como variable de entorno desde docker-compose.yml.
@@ -30,7 +30,8 @@ public class SecurityConfig {
         http
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/error").permitAll()
+                // Error y documentacion Swagger: abiertos (Swagger pide el token solo al probar un endpoint)
+                .requestMatchers("/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(HttpMethod.GET, "/productos", "/productos/**").authenticated()
                 .anyRequest().hasRole("ADMIN")
             )

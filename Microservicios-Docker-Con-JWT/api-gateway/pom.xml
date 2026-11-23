@@ -24,6 +24,12 @@
     </properties>
 
     <dependencies>
+        <!-- Swagger UI unificado: http://localhost:9090/swagger-ui.html (muestra los 3 microservicios) -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+            <version>2.6.0</version>
+        </dependency>
         <!-- Gateway reactivo -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
