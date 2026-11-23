@@ -1,0 +1,1238 @@
+{
+  "info": {
+    "_postman_id": "7fc06117-059b-4429-80d8-8ada291ad3ff",
+    "name": "MiApp - Microservicios (Alba Lab)",
+    "description": "Colección para probar y mostrar todo el backend de MiApp (Alba Lab): auth, productos y donaciones, con JWT.\n\nCÓMO USARLA\n1. Levanta el backend (docker compose up -d --build) y revisa que el gateway responda en la variable baseUrl (por defecto http://localhost:9090).\n2. Ejecuta primero la carpeta \"0. Auth\": guarda solos los tokens (tokenUser y tokenAdmin).\n3. Luego usa las carpetas 1, 2 y 3 en orden. Cada petición trae pruebas automáticas (pestaña 'Test Results').\n4. Para correr todo de una vez: clic derecho en la colección > Run collection > Run.\n\nLos GET de productos y donaciones tienen la pestaña 'Visualize' con una tabla.\nLos tokens duran 1 hora: si ves 401, vuelve a hacer el login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tokenUser}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "0. Auth (registro y login)",
+      "description": "Registro y login. Los tokens se guardan solos en variables de la colección.",
+      "item": [
+        {
+          "name": "1. Registrar usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const m = pm.response.json().message;",
+                  "pm.test(\"Usuario creado (o ya existía)\", function () { pm.expect([\"Usuario creado exitosamente!\", \"Usuario ya existe!\"]).to.include(m); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Crea una cuenta con rol USER. Si ya existe responde 'Usuario ya existe!' (también es válido). Cambia el correo en las variables de la colección si quieres otro usuario.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUser}}\",\n  \"password\": \"{{passwordUser}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Login USER (guarda el token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Login correcto (status ok)\", function () { pm.expect(j.status).to.eql(\"ok\"); });",
+                  "pm.test(\"Rol USER\", function () { pm.expect(j.role).to.eql(\"USER\"); });",
+                  "pm.test(\"Viene el token\", function () { pm.expect(j.token).to.be.a(\"string\").and.not.empty; });",
+                  "pm.collectionVariables.set(\"tokenUser\", j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Devuelve {status, token, role}. El token se guarda solo en la variable tokenUser y lo usan las demás carpetas. Dura 1 hora: si expira (401), vuelve a ejecutar este login.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUser}}\",\n  \"password\": \"{{passwordUser}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Login ADMIN (guarda el token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Login correcto (status ok)\", function () { pm.expect(j.status).to.eql(\"ok\"); });",
+                  "pm.test(\"Rol ADMIN\", function () { pm.expect(j.role).to.eql(\"ADMIN\"); });",
+                  "pm.collectionVariables.set(\"tokenAdmin\", j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "El administrador se crea solo cuando arranca auth-service (admin@albalab.cl / admin123, definidos en docker-compose.yml). Su token queda en tokenAdmin.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"password\": \"{{passwordAdmin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Login con clave incorrecta (debe fallar)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200 (el error va en el cuerpo)\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"status = error y sin token\", function () { pm.expect(j.status).to.eql(\"error\"); pm.expect(j.token).to.eql(\"\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Prueba negativa: auth-service responde 200 con status 'error' y token vacío.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUser}}\",\n  \"password\": \"clave-incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Productos (CRUD)",
+      "description": "GET para cualquier usuario con sesión. POST, PUT y DELETE solo con el token ADMIN.",
+      "item": [
+        {
+          "name": "1. GET Listar catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Es una lista con al menos 2 productos\", function () { pm.expect(j).to.be.an(\"array\"); pm.expect(j.length).to.be.at.least(2); });",
+                  "pm.test(\"Cada producto trae id, nombre y precio\", function () { j.forEach(function (p) { pm.expect(p).to.have.property(\"id\"); pm.expect(p).to.have.property(\"nombre\"); pm.expect(p).to.have.property(\"precio\"); }); });",
+                  "if (j.length > 0) { pm.collectionVariables.set(\"productoCatalogoId\", j[0].id); }",
+                  "const plantilla = \"<style>\\n body{font-family:Segoe UI,Arial,sans-serif}\\n table{border-collapse:collapse;width:100%}\\n th{background:#f58220;color:#fff;text-align:left;padding:8px}\\n td{border-bottom:1px solid #ddd;padding:8px;vertical-align:top}\\n</style>\\n<h3>Cat\\u00e1logo de productos ({{total}})</h3>\\n<table>\\n <tr><th>ID</th><th>Nombre</th><th>Categor\\u00eda</th><th>Precio</th><th>Disponibles</th><th>Opciones</th><th>Imagen</th></tr>\\n {{#each filas}}\\n <tr><td>{{id}}</td><td><b>{{nombre}}</b><br><small>{{descripcion}}</small></td><td>{{categoria}}</td><td>{{precio}}</td><td>{{disponibles}}</td><td>{{opciones}}</td><td>{{imagen}}</td></tr>\\n {{/each}}\\n</table>\";",
+                  "const filas = j.map(function (p) { return { id: p.id, nombre: p.nombre, descripcion: p.descripcion, categoria: p.categoria, precio: \"$\" + Number(p.precio).toLocaleString(\"es-CL\"), disponibles: (p.disponibles === null || p.disponibles === undefined) ? \"Sin control de stock\" : p.disponibles, opciones: (p.opciones || []).length ? (p.tipoOpcion + \": \" + p.opciones.join(\", \")) : \"-\", imagen: p.imagen }; });",
+                  "pm.visualizer.set(plantilla, { total: filas.length, filas: filas });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Cualquier usuario con sesión puede ver el catálogo. Abre la pestaña 'Visualize' de la respuesta para verlo como tabla.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. GET Un producto (ficha)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Es el producto pedido\", function () { pm.expect(String(p.id)).to.eql(String(pm.collectionVariables.get(\"productoCatalogoId\"))); });",
+                  "pm.test(\"Trae nombre y precio\", function () { pm.expect(p.nombre).to.be.a(\"string\").and.not.empty; pm.expect(p.precio).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Usa el id del primer producto del catálogo (se guarda al ejecutar el GET anterior).",
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoCatalogoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoCatalogoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. GET Producto que no existe (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"El mensaje explica el error\", function () { pm.expect(pm.response.json().message).to.include(\"no encontrado\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/productos/99999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "99999"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. POST Crear producto (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Se guardó con id asignado\", function () { pm.expect(p.id).to.be.a(\"number\"); });",
+                  "pm.test(\"Los datos coinciden\", function () { pm.expect(p.nombre).to.eql(\"Producto de prueba\"); pm.expect(p.precio).to.eql(5000); });",
+                  "pm.collectionVariables.set(\"productoId\", p.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Solo el rol ADMIN puede crear. El id nuevo se guarda en la variable productoId para los siguientes pasos.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"T-001\",\n  \"nombre\": \"Producto de prueba\",\n  \"precio\": 5000,\n  \"descripcion\": \"Creado desde Postman\",\n  \"categoria\": \"Pruebas\",\n  \"imagen\": \"bolsa_alba_lab\",\n  \"disponibles\": 10,\n  \"tipoOpcion\": null,\n  \"opciones\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. PUT Actualizar producto (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Precio actualizado a 5500\", function () { pm.expect(p.precio).to.eql(5500); });",
+                  "pm.test(\"Nombre actualizado\", function () { pm.expect(p.nombre).to.eql(\"Producto de prueba (editado)\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Cambia el producto creado en el paso anterior.",
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"T-001\",\n  \"nombre\": \"Producto de prueba (editado)\",\n  \"precio\": 5500,\n  \"descripcion\": \"Actualizado desde Postman\",\n  \"categoria\": \"Pruebas\",\n  \"imagen\": \"bolsa_alba_lab\",\n  \"disponibles\": 8,\n  \"tipoOpcion\": null,\n  \"opciones\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. GET Ver el producto actualizado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"El cambio quedó guardado\", function () { pm.expect(pm.response.json().precio).to.eql(5500); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. POST Crear producto siendo USER (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 403 Forbidden\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Prueba de roles: un usuario normal NO puede crear productos.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"T-001\",\n  \"nombre\": \"Producto de prueba\",\n  \"precio\": 5000,\n  \"descripcion\": \"Creado desde Postman\",\n  \"categoria\": \"Pruebas\",\n  \"imagen\": \"bolsa_alba_lab\",\n  \"disponibles\": 10,\n  \"tipoOpcion\": null,\n  \"opciones\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8. POST Crear producto con datos inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"El mensaje detalla los campos con error\", function () { const m = pm.response.json().message; pm.expect(m).to.include(\"nombre\"); pm.expect(m).to.include(\"precio\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Nombre vacío, precio 0 y categoría vacía: el servidor responde 400 con el detalle.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"\",\n  \"precio\": 0,\n  \"categoria\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "9. DELETE Eliminar producto (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204 No Content\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "Elimina solo el producto de prueba creado en el paso 4.",
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10. GET Producto eliminado (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404: ya no existe\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Donaciones (CRUD)",
+      "description": "Cada usuario ve y modifica solo sus propias donaciones (usuario del token).",
+      "item": [
+        {
+          "name": "1. POST Crear donación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"fechaCargo\", Date.now() + 24 * 60 * 60 * 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 201 Created\", function () { pm.response.to.have.status(201); });",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Queda con id y estado RECIBIDA\", function () { pm.expect(d.id).to.be.a(\"number\"); pm.expect(d.estado).to.eql(\"RECIBIDA\"); });",
+                  "pm.test(\"Los datos coinciden\", function () { pm.expect(d.monto).to.eql(5000); pm.expect(d.nombre).to.eql(\"Ana Perez\"); });",
+                  "pm.collectionVariables.set(\"donacionId\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Es lo que envía el formulario de Donaciones de la app. fechaCargo va en milisegundos UTC (se calcula sola). NO se envía tarjeta ni CVV.",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Perez\",\n  \"correo\": \"ana@correo.cl\",\n  \"monto\": 5000,\n  \"ubicacion\": \"Santiago\",\n  \"fechaCargo\": {{fechaCargo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. GET Historial de donaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Es una lista\", function () { pm.expect(j).to.be.an(\"array\"); });",
+                  "pm.test(\"Solo trae donaciones del usuario (todas con estado)\", function () { j.forEach(function (d) { pm.expect(d).to.have.property(\"estado\"); }); });",
+                  "const plantilla = \"<style>\\n body{font-family:Segoe UI,Arial,sans-serif}\\n table{border-collapse:collapse;width:100%}\\n th{background:#f58220;color:#fff;text-align:left;padding:8px}\\n td{border-bottom:1px solid #ddd;padding:8px}\\n</style>\\n<h3>Historial de donaciones ({{total}})</h3>\\n<table>\\n <tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Monto</th><th>Ubicaci\\u00f3n</th><th>Fecha del cargo</th><th>Estado</th></tr>\\n {{#each filas}}\\n <tr><td>{{id}}</td><td>{{nombre}}</td><td>{{correo}}</td><td>{{monto}}</td><td>{{ubicacion}}</td><td>{{fecha}}</td><td>{{estado}}</td></tr>\\n {{/each}}\\n</table>\";",
+                  "const filas = j.map(function (d) { return { id: d.id, nombre: d.nombre, correo: d.correo, monto: \"$\" + Number(d.monto).toLocaleString(\"es-CL\"), ubicacion: d.ubicacion, fecha: new Date(d.fechaCargo).toLocaleDateString(\"es-CL\"), estado: d.estado }; });",
+                  "pm.visualizer.set(plantilla, { total: filas.length, filas: filas });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Solo muestra las donaciones del usuario del token, las más nuevas primero. Abre 'Visualize' para verlas como tabla.",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. GET Una donación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Es la donación creada\", function () { pm.expect(String(pm.response.json().id)).to.eql(String(pm.collectionVariables.get(\"donacionId\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones",
+                "{{donacionId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. PUT Editar donación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"fechaCargo\", Date.now() + 24 * 60 * 60 * 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 200\", function () { pm.response.to.have.status(200); });",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Monto y ubicación actualizados\", function () { pm.expect(d.monto).to.eql(7000); pm.expect(d.ubicacion).to.eql(\"Valparaiso\"); });",
+                  "pm.test(\"El estado no cambia\", function () { pm.expect(d.estado).to.eql(\"RECIBIDA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Equivale al botón Editar del Historial.",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones",
+                "{{donacionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Perez\",\n  \"correo\": \"ana@correo.cl\",\n  \"monto\": 7000,\n  \"ubicacion\": \"Valparaiso\",\n  \"fechaCargo\": {{fechaCargo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. POST Donación inválida (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"fechaCargo\", Date.now() + 24 * 60 * 60 * 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400 Bad Request\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"El mensaje detalla los campos con error\", function () { const m = pm.response.json().message; pm.expect(m).to.include(\"monto\"); pm.expect(m).to.include(\"correo\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Nombre con número, correo inválido, monto menor a $1.000 y ubicación vacía.",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"A1\",\n  \"correo\": \"no-es-correo\",\n  \"monto\": 500,\n  \"ubicacion\": \"\",\n  \"fechaCargo\": {{fechaCargo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. DELETE Eliminar donación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 204 No Content\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones",
+                "{{donacionId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. GET Donación eliminada (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 404: ya no existe\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones",
+                "{{donacionId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Seguridad (casos que deben fallar)",
+      "description": "Comprueba que el JWT protege las rutas.",
+      "item": [
+        {
+          "name": "1. GET /productos sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401 Unauthorized\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "El gateway rechaza cualquier ruta (menos /auth) que no traiga JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. GET /donaciones sin token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401 Unauthorized\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. GET /productos con token alterado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 401 Unauthorized\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Al token válido se le agregan letras: la firma ya no coincide y se rechaza.",
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenUser}}xyz",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:9090",
+      "type": "string"
+    },
+    {
+      "key": "emailUser",
+      "value": "ana@correo.cl",
+      "type": "string"
+    },
+    {
+      "key": "passwordUser",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "emailAdmin",
+      "value": "admin@albalab.cl",
+      "type": "string"
+    },
+    {
+      "key": "passwordAdmin",
+      "value": "admin123",
+      "type": "string"
+    },
+    {
+      "key": "tokenUser",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productoCatalogoId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "productoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "donacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fechaCargo",
+      "value": "1800000000000",
+      "type": "string"
+    }
+  ]
+}

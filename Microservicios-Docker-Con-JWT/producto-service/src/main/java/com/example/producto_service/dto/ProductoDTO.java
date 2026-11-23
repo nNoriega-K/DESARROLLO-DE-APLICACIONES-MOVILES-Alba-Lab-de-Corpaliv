@@ -6,26 +6,57 @@ import java.util.stream.Collectors;
 
 import com.example.producto_service.model.Producto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 // JSON que consume la app. "opciones" viaja como lista; en la base de datos se guarda como texto separado por ";"
+// Las reglas son las mismas de ProductoValidator en MiApp. Los largos calzan con las columnas de la tabla.
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class ProductoDTO {
+    // Lo pone el servidor: en POST se ignora y en PUT manda el {id} de la ruta
     private Long id;
+
+    @Size(max = 50, message = "El SKU puede tener hasta 50 caracteres")
     private String sku;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(min = 3, max = 255, message = "El nombre debe tener entre 3 y 255 caracteres")
     private String nombre;
+
+    @NotNull(message = "El precio es obligatorio")
+    @Positive(message = "El precio debe ser mayor que 0")
+    @Max(value = 10000000, message = "El precio maximo es $10.000.000")
     private Integer precio;
+
+    @Size(max = 1000, message = "La descripcion puede tener hasta 1000 caracteres")
     private String descripcion;
+
+    @NotBlank(message = "La categoria es obligatoria")
+    @Size(max = 100, message = "La categoria puede tener hasta 100 caracteres")
     private String categoria;
+
+    // Nombre de la imagen dentro de la app (res/drawable), ej. "bolsa_alba_lab"
+    @Size(max = 100, message = "El nombre de la imagen puede tener hasta 100 caracteres")
     private String imagen;
+
+    // null = sin control de stock
+    @PositiveOrZero(message = "Los disponibles no pueden ser negativos")
     private Integer disponibles;
+
+    @Size(max = 50, message = "El tipo de opcion puede tener hasta 50 caracteres")
     private String tipoOpcion;
+
     private List<String> opciones;
 
     private static final String SEPARADOR = ";";

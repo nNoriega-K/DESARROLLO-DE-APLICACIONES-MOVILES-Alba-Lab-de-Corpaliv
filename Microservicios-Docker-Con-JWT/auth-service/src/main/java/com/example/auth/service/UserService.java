@@ -25,7 +25,7 @@ public class UserService {
         String hashedInput = hashService.sha1(password);
         if (!hashedInput.equals(user.getPassword())) return null;
 
-        return jwtService.generateToken(email);
+        return jwtService.generateToken(email, user.getRole());
     }
 
     public String getRole(String email){

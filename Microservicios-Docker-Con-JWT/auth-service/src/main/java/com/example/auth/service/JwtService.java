@@ -25,11 +25,14 @@ public class JwtService {
     }
 
 
-    public String generateToken(String email) {
+    // El token lleva el correo (subject) y el rol ("USER" o "ADMIN").
+    // producto-service lee el claim "role" para permitir crear, editar y borrar productos solo a ADMIN.
+    public String generateToken(String email, String role) {
         Date ahora = new Date();
         Date expiration = new Date(ahora.getTime() + 1000 * 60 * 60);
         return Jwts.builder()
         .subject(email)
+        .claim("role", role)
         .issuedAt(new Date())
         .expiration(expiration)
         .signWith(key)

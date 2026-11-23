@@ -28,6 +28,8 @@ public class AuthController {
         } else {
             resp.put("status", "ok");
             resp.put("token", token);
+            // La app usa el rol para mostrar (o no) la pantalla de administracion
+            resp.put("role", userService.getRole(email));
         }
         return resp;
     }
