@@ -1,0 +1,64 @@
+# Microservicios de MiApp (Alba Lab)
+
+Backend de la app **MiApp**: catálogo de productos y donaciones, con **JWT**, **Docker** y el **mirror de Maven** (Google).
+
+```
+App Android ──► api-gateway :9090 ──► auth-service      :9094  /auth/**        (registro y login, entrega el JWT)
+                 (valida el JWT)  ├─► producto-service  :9093  /productos/**
+                                  └─► donacion-service  :9095  /donaciones/**
+```
+
+Los servicios `cliente`, `compra` y `pago` del proyecto original se quitaron: la app no los usa (la compra del carrito sigue simulada).
+
+## Cómo levantarlo
+1. Tener **MySQL** corriendo en tu PC (puerto 3306, usuario `root` sin clave). Las bases `bd_alba_producto` y `bd_alba_donacion` se crean solas; `bd_users` es la de auth-service.
+2. `actualizar-maven.bat` (copia la configuración del mirror a cada servicio; ya viene aplicada).
+3. `build-all.bat` (compila con el mirror y genera los `.jar`).
+4. `docker compose up -d --build`
+
+## Mirror de Maven
+Maven baja todo desde `https://maven-central.storage-download.googleapis.com/maven2` en vez de Maven Central:
+- `configuracion-maven/settings.xml`: el mirror que usan los `.bat` con `-s`.
+- `configuracion-maven/maven-wrapper.properties` → `.mvn/wrapper/` de cada servicio: baja el propio Maven desde el mirror.
+- Docker no usa Maven: copia el `.jar` que ya compilaste en tu PC.
+
+## JWT
+1. `POST /auth/register` y `POST /auth/login` (`{"email": "...", "password": "..."}`) → `{"status":"ok","token":"..."}`
+2. Todo lo demás exige `Authorization: Bearer <token>`. El gateway valida el token y cada servicio lo vuelve a validar con la clave `SECRET` (variable de entorno del compose).
+3. El token dura 1 hora. En `donacion-service` el correo del token es el dueño de las donaciones.
+
+## Endpoints (siempre por el gateway: `http://localhost:9090`)
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/productos` | Catálogo completo |
+| GET | `/productos/{id}` | Un producto |
+| POST | `/productos` | Crear producto |
+| POST | `/donaciones` | Guardar una donación (estado `RECIBIDA`) → 201 |
+| GET | `/donaciones` | Historial del usuario del token (más nuevas primero) |
+| GET | `/donaciones/{id}` | Una donación del usuario |
+| DELETE | `/donaciones/{id}` | Eliminarla → 204 |
+
+**Producto** (mismos campos que `Producto` en la app; `imagen` es el nombre del drawable):
+```json
+{ "id": 2, "sku": "N/D", "nombre": "Difusor Colgante", "precio": 7500,
+  "descripcion": "...", "categoria": "Bienestar", "imagen": "difusor_colgante",
+  "disponibles": null, "tipoOpcion": "Aroma",
+  "opciones": ["Verbena limón", "Coco lavanda", "Alba", "Vainilla"] }
+```
+`disponibles: null` = sin control de stock (la app usa un tope de 10 por compra).
+
+**Donación** (reglas iguales a `DonacionValidator` de la app: nombre ≥ 3 letras, correo válido, monto $1.000–$1.000.000):
+```json
+{ "nombre": "Ana Pérez", "correo": "ana@correo.cl", "monto": 5000,
+  "ubicacion": "Santiago", "fechaCargo": 1800000000000 }
+```
+`fechaCargo` va en milisegundos UTC, como en la app. Si hay datos inválidos responde **400** con el detalle por campo. **No se envía ni se guarda tarjeta ni CVV.**
+
+## Conectar la app Android
+- Desde el emulador la dirección es `http://10.0.2.2:9090` (en un teléfono real, la IP de tu PC).
+- Como es `http` y no `https`, el manifiesto necesita `android:usesCleartextTraffic="true"` y el permiso `INTERNET`.
+- Las imágenes siguen en la app: se asocian por el campo `imagen`.
+
+## Notas
+- Las claves (`SECRET`, usuario `root` de MySQL) están escritas en los archivos: sirve para clases, no para producción.
+- `build-all.bat` ahora hace `docker compose down --rmi local` (solo este proyecto). Antes borraba **todos** los contenedores e imágenes de Docker.

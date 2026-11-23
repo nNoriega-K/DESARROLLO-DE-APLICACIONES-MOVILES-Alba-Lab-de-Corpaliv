@@ -1,0 +1,44 @@
+# Ejecutar docker compose up -d
+# (antes: actualizar-maven.bat y build-all.bat para generar los .jar)
+# MySQL NO esta aqui: debe estar corriendo en tu PC (puerto 3306, usuario root sin clave).
+
+x-common-env: &common-env
+  SECRET: "esta_es_mi_compleja_clave_secreta"
+
+services:
+
+  # Unica entrada para la app: http://localhost:9090  (desde el emulador Android: http://10.0.2.2:9090)
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "9090:9090"
+    environment:
+      <<: *common-env
+    depends_on:
+      - auth-service
+      - producto-service
+      - donacion-service
+
+  # Registro y login: entrega el JWT
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "9094:9094"
+    environment:
+      <<: *common-env
+
+  # Catalogo de la app (Bolsa Alba Lab, Difusor Colgante)
+  producto-service:
+    build: ./producto-service
+    ports:
+      - "9093:9093"
+    environment:
+      <<: *common-env
+
+  # Donaciones / historial de la app
+  donacion-service:
+    build: ./donacion-service
+    ports:
+      - "9095:9095"
+    environment:
+      <<: *common-env

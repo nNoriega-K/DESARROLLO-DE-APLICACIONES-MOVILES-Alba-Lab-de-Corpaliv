@@ -1,0 +1,31 @@
+server:
+  port: 9090
+
+spring:
+  main:
+    web-application-type: reactive
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          secret-key: esta_es_mi_compleja_clave_secreta
+
+  cloud:
+    gateway:
+      routes:
+
+        - id: auth-service
+          uri: http://auth-service:9094
+          predicates:
+            - Path=/auth/**
+
+        - id: producto-service
+          uri: http://producto-service:9093
+          predicates:
+            - Path=/productos/**
+
+        - id: donacion-service
+          uri: http://donacion-service:9095
+          predicates:
+            - Path=/donaciones/**
