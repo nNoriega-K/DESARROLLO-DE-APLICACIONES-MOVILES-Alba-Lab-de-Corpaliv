@@ -6,15 +6,14 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.miapp.data.model.Donacion
 import com.example.miapp.data.model.Nota
 
 // Base de datos local de la app (Room). Si se agregan tablas nuevas,
 // se suman en "entities", se sube "version" y se agrega una migracion.
-@Database(entities = [Donacion::class, Nota::class], version = 3, exportSchema = false)
+// Desde la version 4 las donaciones viven en el backend (donacion-service), no aqui.
+@Database(entities = [Nota::class], version = 4, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
-    abstract fun donacionDao(): DonacionDao
     abstract fun notaDao(): NotaDao
 
     companion object {
@@ -61,6 +60,13 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Version 3 -> 4: las donaciones pasan al backend. Se borra la tabla local.
+        private val MIGRACION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `donaciones`")
+            }
+        }
+
         // Una sola base de datos para toda la app
         fun getInstance(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
@@ -69,7 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "miapp.db"
                 )
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                     .build()
                     .also { instancia = it }
             }

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,19 +30,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.data.model.Donacion
+import com.example.miapp.ui.components.CargandoDatos
 import com.example.miapp.ui.components.ContenidoCentrado
+import com.example.miapp.ui.components.ErrorDeCarga
 import com.example.miapp.util.formatoFechaUtc
 import com.example.miapp.util.formatoPesos
+import com.example.miapp.viewmodel.EstadoCarga
 import com.example.miapp.viewmodel.HistorialViewModel
 
-// Lista de las donaciones guardadas en la base de datos local
+// Lista de las donaciones del usuario, guardadas en donacion-service
 @Composable
 fun HistorialScreen(
     modifier: Modifier = Modifier,
     viewModel: HistorialViewModel = viewModel()
 ) {
-    val donaciones by viewModel.donaciones.collectAsState()
+    val estado by viewModel.estado.collectAsState()
+    val mensaje by viewModel.mensaje.collectAsState()
     var porEliminar by remember { mutableStateOf<Donacion?>(null) }
+
+    // Cada vez que se abre la pantalla se pide la lista actualizada al servidor
+    LaunchedEffect(Unit) { viewModel.cargar() }
+
+    val donaciones = when (val e = estado) {
+        EstadoCarga.Cargando -> {
+            CargandoDatos("Cargando historial...", modifier)
+            return
+        }
+        is EstadoCarga.Error -> {
+            ErrorDeCarga(e.mensaje, onReintentar = viewModel::cargar, modifier = modifier)
+            return
+        }
+        is EstadoCarga.Listo -> e.datos
+    }
 
     ContenidoCentrado(modifier) {
         if (donaciones.isEmpty()) {
@@ -90,6 +110,17 @@ fun HistorialScreen(
         }
     }
 
+    mensaje?.let { texto ->
+        AlertDialog(
+            onDismissRequest = viewModel::limpiarMensaje,
+            title = { Text("No se pudo eliminar") },
+            text = { Text(texto) },
+            confirmButton = {
+                TextButton(onClick = viewModel::limpiarMensaje) { Text("Entendido") }
+            }
+        )
+    }
+
     porEliminar?.let { donacion ->
         AlertDialog(
             onDismissRequest = { porEliminar = null },
@@ -124,7 +155,7 @@ private fun TarjetaDonacion(
                     text = formatoPesos(donacion.monto),
                     style = MaterialTheme.typography.titleLarge
                 )
-                Text("Desde ${donacion.ubicacion}")
+                Text("Desde ${donacion.ubicacion} · ${textoEstado(donacion.estado)}")
                 Text(
                     text = "Donante: ${donacion.nombre}",
                     style = MaterialTheme.typography.bodySmall
@@ -143,3 +174,7 @@ private fun TarjetaDonacion(
         }
     }
 }
+
+// "RECIBIDA" -> "Recibida", "EN_REVISION" -> "En revision"
+private fun textoEstado(estado: String): String =
+    estado.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }

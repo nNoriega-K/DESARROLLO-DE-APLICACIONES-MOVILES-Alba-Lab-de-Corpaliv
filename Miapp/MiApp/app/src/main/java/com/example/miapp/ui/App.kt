@@ -27,6 +27,8 @@ import com.example.miapp.ui.screens.InicioScreen
 import com.example.miapp.ui.screens.NosotrosScreen
 import com.example.miapp.ui.screens.NotasScreen
 import com.example.miapp.ui.screens.ProductosScreen
+import com.example.miapp.ui.screens.RequiereSesion
+import com.example.miapp.data.local.Sesion
 import com.example.miapp.viewmodel.CarritoViewModel
 
 private const val DURACION_TRANSICION_MS = 320
@@ -41,9 +43,14 @@ fun App() {
     val carritoViewModel: CarritoViewModel = viewModel()
     val unidadesCarrito by carritoViewModel.unidades.collectAsState()
 
+    // Correo del usuario con sesion iniciada (null = sin sesion)
+    val correoSesion by Sesion.correo.collectAsState()
+
     AppDrawer(
         pantallaActual = pantallaActual,
-        onPantallaSeleccionada = { pantallaActual = it }
+        onPantallaSeleccionada = { pantallaActual = it },
+        correoSesion = correoSesion,
+        onCerrarSesion = { Sesion.cerrar() }
     ) { abrirMenu ->
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -79,14 +86,19 @@ fun App() {
                 when (pantalla) {
                     Pantalla.Inicio -> InicioScreen(onVerServicios = { pantallaActual = Pantalla.Nosotros })
                     Pantalla.Nosotros -> NosotrosScreen()
-                    Pantalla.Productos -> ProductosScreen(
-                        onIrAlCarrito = { pantallaActual = Pantalla.Carrito }
-                    )
+                    // Estas tres hablan con el backend: piden iniciar sesion si no hay token
+                    Pantalla.Productos -> RequiereSesion("Inicia sesión para ver el catálogo de Alba Lab.") {
+                        ProductosScreen(onIrAlCarrito = { pantallaActual = Pantalla.Carrito })
+                    }
                     Pantalla.Carrito -> CarritoScreen(
                         onSeguirComprando = { pantallaActual = Pantalla.Productos }
                     )
-                    Pantalla.Donaciones -> DonacionesScreen()
-                    Pantalla.Historial -> HistorialScreen()
+                    Pantalla.Donaciones -> RequiereSesion("Inicia sesión para registrar tu donación.") {
+                        DonacionesScreen()
+                    }
+                    Pantalla.Historial -> RequiereSesion("Inicia sesión para ver tus donaciones.") {
+                        HistorialScreen()
+                    }
                     Pantalla.Notas -> NotasScreen()
                 }
             }

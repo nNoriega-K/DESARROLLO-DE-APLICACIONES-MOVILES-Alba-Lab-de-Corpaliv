@@ -1,30 +1,31 @@
 package com.example.miapp.data.repository
 
-import com.example.miapp.data.local.DonacionDao
 import com.example.miapp.data.model.Donacion
 import com.example.miapp.data.model.DonacionForm
-import kotlinx.coroutines.flow.Flow
+import com.example.miapp.data.remote.Backend
+import com.example.miapp.data.remote.DonacionApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-// Unico punto de acceso a las donaciones guardadas.
-// Los ViewModels hablan con este repositorio y no con la base de datos directamente.
-class DonacionRepository(private val dao: DonacionDao) {
+// Unico punto de acceso a las donaciones, que ahora viven en donacion-service.
+// Los ViewModels hablan con este repositorio y no con el backend directamente.
+// Las llamadas de red se hacen en Dispatchers.IO para no congelar la pantalla.
+class DonacionRepository(private val api: DonacionApi = Backend.donaciones) {
 
-    val donaciones: Flow<List<Donacion>> = dao.observarTodas()
-
-    // Convierte el formulario en una Donacion y la guarda.
-    // Solo se copian los datos de la donacion: numero de tarjeta y CVV se descartan aqui.
-    suspend fun guardar(form: DonacionForm) {
-        dao.insertar(
-            Donacion(
-                nombre = form.nombre.trim(),
-                correo = form.correo.trim(),
-                monto = form.monto.toInt(),
-                ubicacion = form.ubicacion,
-                fechaCargo = requireNotNull(form.fechaCargo),
-                creadaEn = System.currentTimeMillis()
-            )
+    // Solo se envian los datos de la donacion: numero de tarjeta y CVV se descartan aqui.
+    suspend fun guardar(form: DonacionForm): Donacion = withContext(Dispatchers.IO) {
+        api.crear(
+            nombre = form.nombre.trim(),
+            correo = form.correo.trim(),
+            monto = form.monto.toInt(),
+            ubicacion = form.ubicacion,
+            fechaCargo = requireNotNull(form.fechaCargo)
         )
     }
 
-    suspend fun eliminar(donacion: Donacion) = dao.eliminar(donacion)
+    suspend fun listar(): List<Donacion> = withContext(Dispatchers.IO) { api.listar() }
+
+    suspend fun eliminar(donacion: Donacion) = withContext(Dispatchers.IO) {
+        api.eliminar(donacion.id)
+    }
 }
