@@ -1,0 +1,13 @@
+package com.example.miapp.ui
+
+// Cada pantalla de la app con el titulo que se muestra arriba y en el menu deslizante.
+// Para agregar una pantalla nueva: sumar una linea aqui y un caso en el "when" de App.kt
+enum class Pantalla(val titulo: String) {
+    Inicio("Inicio"),
+    Nosotros("Nosotros"),
+    Productos("Productos"),
+    Carrito("Carrito"),
+    Donaciones("Donaciones"),
+    Historial("Historial"),
+    Notas("Notas")
+}
