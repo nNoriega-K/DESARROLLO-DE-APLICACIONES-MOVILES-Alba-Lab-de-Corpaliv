@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import java.io.File
 
+// Guarda y carga la foto de perfil en el almacenamiento interno de la app.
 class FotoPerfilRepository(context: Context) {
 
     private companion object {
@@ -20,8 +21,10 @@ class FotoPerfilRepository(context: Context) {
     private val appContext = context.applicationContext
     private val archivo = File(appContext.filesDir, "foto_perfil.jpg")
 
+    // Devuelve la foto guardada, o null si todavia no hay ninguna
     fun cargar(): ImageBitmap? = if (archivo.exists()) decodificar(archivo) else null
 
+    // Copia la imagen elegida en la galeria a la carpeta privada de la app
     fun guardar(uri: Uri): ImageBitmap? {
         return try {
             val entrada = appContext.contentResolver.openInputStream(uri) ?: return null
@@ -34,6 +37,8 @@ class FotoPerfilRepository(context: Context) {
         }
     }
 
+    // Crea un archivo temporal y devuelve su direccion segura (FileProvider).
+    // La app de camara guarda ahi la foto; despues se copia con guardar().
     fun crearUriCamara(): Uri {
         val carpeta = File(appContext.cacheDir, CARPETA_CAMARA)
         if (!carpeta.exists() && !carpeta.mkdirs()) {
@@ -47,10 +52,12 @@ class FotoPerfilRepository(context: Context) {
         )
     }
 
+    // Borra las fotos temporales de la camara (ya no se necesitan despues de guardar)
     fun limpiarTemporales() {
         File(appContext.cacheDir, CARPETA_CAMARA).listFiles()?.forEach { it.delete() }
     }
 
+    // Reduce la imagen (las fotos de camara son enormes) y corrige la rotacion
     private fun decodificar(archivo: File): ImageBitmap? {
         return try {
             val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }

@@ -34,6 +34,7 @@ import com.example.miapp.util.formatoFechaUtc
 import com.example.miapp.util.formatoPesos
 import com.example.miapp.viewmodel.HistorialViewModel
 
+// Lista de las donaciones guardadas en la base de datos local
 @Composable
 fun HistorialScreen(
     modifier: Modifier = Modifier,

@@ -32,12 +32,16 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
     private val _form = MutableStateFlow(DonacionForm())
     val form: StateFlow<DonacionForm> = _form.asStateFlow()
 
+    // Campos que el usuario ya toco: solo a esos se les muestra el error
     private val _tocados = MutableStateFlow<Set<Campo>>(emptySet())
 
+    // Los errores se recalculan solos cada vez que cambia el formulario,
+    // asi desaparecen apenas el usuario corrige el campo.
     val errores: StateFlow<DonacionErrores> = combine(_form, _tocados) { datos, tocados ->
         DonacionValidator.validar(datos).soloDe(tocados)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DonacionErrores())
 
+    // ---- Sugerencias de ubicacion (ciudades que se parecen a lo que se escribe) ----
     private val _mostrarSugerencias = MutableStateFlow(false)
 
     val sugerencias: StateFlow<List<Ubicacion>> = combine(
@@ -56,6 +60,8 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
     private val _confirmacion = MutableStateFlow<DonacionConfirmada?>(null)
     val confirmacion: StateFlow<DonacionConfirmada?> = _confirmacion.asStateFlow()
 
+    // ---- Actualizacion de campos (cada una limpia y limita lo que se escribe) ----
+
     fun actualizarNombre(valor: String) = _form.update { it.copy(nombre = valor.take(60)) }
 
     fun actualizarCorreo(valor: String) = _form.update { it.copy(correo = valor.take(80)) }
@@ -63,11 +69,13 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
     fun actualizarMonto(valor: String) =
         _form.update { it.copy(monto = valor.filter(Char::isDigit).take(7)) }
 
+    // Cada vez que el usuario escribe en "ubicacion" se vuelven a mostrar las sugerencias
     fun actualizarUbicacion(valor: String) {
         _form.update { it.copy(ubicacion = valor.take(40)) }
         _mostrarSugerencias.value = true
     }
 
+    // El usuario toco una de las sugerencias: se completa el campo y se esconde la lista
     fun elegirUbicacion(ubicacion: Ubicacion) {
         _form.update { it.copy(ubicacion = ubicacion.comuna) }
         _mostrarSugerencias.value = false
@@ -97,16 +105,21 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
         tocar(Campo.Terminos)
     }
 
+    // Se llama cuando el usuario sale de un campo
     fun tocar(campo: Campo) = _tocados.update { it + campo }
+
+    // ---- Envio ----
 
     fun donar() {
         if (_procesando.value) return
 
+        // Al presionar "Donar" se muestran los errores de TODOS los campos
         _tocados.value = Campo.entries.toSet()
 
         val formulario = _form.value
         if (DonacionValidator.validar(formulario).hayErrores) return
 
+        // Se guarda el nombre oficial de la comuna (por si se escribio sin tildes o en minusculas)
         val ubicacion = UbicacionRepository.encontrarExacta(formulario.ubicacion) ?: return
         val datos = formulario.copy(ubicacion = ubicacion.comuna)
 
@@ -114,15 +127,15 @@ class DonacionViewModel(application: Application) : AndroidViewModel(application
             _procesando.value = true
             _errorGuardado.value = null
             try {
-                delay(1_500)                                                              
-
+                delay(1_500) // Simula el procesamiento del pago: no hay ningun cobro real
+                // Se guarda la donacion en la base de datos (sin datos de tarjeta)
                 repositorio.guardar(datos)
                 _confirmacion.value = DonacionConfirmada(
                     nombre = datos.nombre.trim(),
                     monto = datos.monto.toInt(),
                     ubicacion = datos.ubicacion
                 )
-
+                // Se borra todo el formulario, incluidos numero de tarjeta y CVV
                 _form.value = DonacionForm()
                 _tocados.value = emptySet()
                 _mostrarSugerencias.value = false

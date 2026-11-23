@@ -1,5 +1,6 @@
 package com.example.miapp.ui.screens
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -54,6 +56,7 @@ import com.example.miapp.ui.components.CampoFecha
 import com.example.miapp.ui.components.CampoFormulario
 import com.example.miapp.ui.components.CampoUbicacion
 import com.example.miapp.ui.components.ErrorAnimado
+import com.example.miapp.ui.components.escalaAlPresionar
 import com.example.miapp.ui.components.TarjetaVisualTransformation
 import com.example.miapp.ui.components.VencimientoVisualTransformation
 import com.example.miapp.util.formatoPesos
@@ -62,6 +65,7 @@ import com.example.miapp.viewmodel.DonacionViewModel
 
 private val MONTOS_RAPIDOS = listOf(5_000, 10_000, 20_000)
 
+// Desde este ancho el formulario se acomoda en 2 columnas (telefono acostado, tablet)
 private val ANCHO_DOS_COLUMNAS = 720.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,7 +93,7 @@ fun DonacionesScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (dosColumnas) {
-
+                // Horizontal: datos y donacion a la izquierda, tarjeta y boton a la derecha
                 Column(
                     modifier = Modifier
                         .widthIn(max = 1000.dp)
@@ -119,7 +123,7 @@ fun DonacionesScreen(
                     }
                 }
             } else {
-
+                // Vertical: todo en una sola columna
                 Column(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
@@ -136,6 +140,7 @@ fun DonacionesScreen(
         }
     }
 
+    // ---------- Confirmación ----------
     confirmacion?.let { c ->
         AlertDialog(
             onDismissRequest = viewModel::cerrarConfirmacion,
@@ -160,6 +165,11 @@ fun DonacionesScreen(
         )
     }
 }
+
+// ---------------------------------------------------------------------------------
+// Secciones del formulario. Cada una emite sus campos dentro de la columna que la llama,
+// asi se pueden acomodar en una o en dos columnas segun el ancho de la pantalla.
+// ---------------------------------------------------------------------------------
 
 @Composable
 private fun Encabezado() {
@@ -204,6 +214,7 @@ private fun SeccionDatos(
         onPerdioFoco = { viewModel.tocar(Campo.Correo) }
     )
 
+    // Mientras se escribe, aparecen debajo las ciudades que se parecen
     CampoUbicacion(
         value = form.ubicacion,
         onValueChange = viewModel::actualizarUbicacion,
@@ -331,7 +342,7 @@ private fun SeccionEnvio(
     procesando: Boolean,
     errorGuardado: String?
 ) {
-
+    // ---------- Términos ----------
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -348,14 +359,18 @@ private fun SeccionEnvio(
     }
     ErrorAnimado(error = errores.terminos, modifier = Modifier.padding(start = 4.dp))
 
+    // ---------- Botón ----------
     Spacer(Modifier.height(8.dp))
     ErrorAnimado(error = errorGuardado)
+    val interaccion = remember { MutableInteractionSource() }
     Button(
         onClick = viewModel::donar,
         enabled = !procesando,
+        interactionSource = interaccion,
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
+            .escalaAlPresionar(interaccion)
     ) {
         if (procesando) {
             CircularProgressIndicator(

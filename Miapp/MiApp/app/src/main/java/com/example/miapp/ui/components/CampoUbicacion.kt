@@ -24,6 +24,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.miapp.data.model.Ubicacion
 
+// Campo para escribir desde que ciudad o comuna de Chile se dona.
+// Mientras el usuario escribe, debajo aparece una lista con las ciudades que se parecen;
+// al tocar una, se completa el campo. Las sugerencias las calcula el ViewModel.
 @Composable
 fun CampoUbicacion(
     value: String,

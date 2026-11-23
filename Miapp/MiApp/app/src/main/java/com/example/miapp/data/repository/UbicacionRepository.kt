@@ -4,13 +4,18 @@ import com.example.miapp.data.local.ComunasChile
 import com.example.miapp.data.model.Ubicacion
 import java.text.Normalizer
 
+// Busca ciudades y comunas de Chile. Ignora mayusculas, tildes y espacios de mas:
+// "nunoa", "ÑUÑOA" y "Ñuñoa" encuentran lo mismo.
 object UbicacionRepository {
 
     const val LIMITE_SUGERENCIAS = 6
 
+    // Cada comuna junto a su nombre "normalizado", calculado una sola vez
     private val indice: List<Pair<Ubicacion, String>> =
         ComunasChile.todas.map { it to normalizar(it.comuna) }
 
+    // Sugerencias para lo que el usuario va escribiendo:
+    // primero las que EMPIEZAN con el texto, despues las que lo CONTIENEN.
     fun buscar(texto: String, limite: Int = LIMITE_SUGERENCIAS): List<Ubicacion> {
         val consulta = normalizar(texto)
         if (consulta.isEmpty()) return emptyList()
@@ -22,6 +27,7 @@ object UbicacionRepository {
         return (empiezan + contienen).map { it.first }.take(limite)
     }
 
+    // La comuna cuyo nombre es exactamente el texto (sin importar mayusculas ni tildes), o null
     fun encontrarExacta(texto: String): Ubicacion? {
         val consulta = normalizar(texto)
         if (consulta.isEmpty()) return null

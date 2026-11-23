@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import com.example.miapp.util.formatoFechaUtc
 import com.example.miapp.util.hoyUtcMillis
 
+// Campo de fecha: al tocarlo se abre un calendario. No deja elegir dias anteriores a hoy.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CampoFecha(
@@ -45,7 +46,7 @@ fun CampoFecha(
             ayuda = ayuda,
             readOnly = true
         )
-
+        // Capa transparente encima: un campo de solo lectura no recibe bien los toques
         Box(
             Modifier
                 .matchParentSize()
@@ -73,7 +74,7 @@ fun CampoFecha(
                 TextButton(onClick = { mostrarCalendario = false }) { Text("Cancelar") }
             }
         ) {
-
+            // Con scroll: en horizontal el calendario es mas alto que la pantalla
             DatePicker(
                 state = estado,
                 modifier = Modifier.verticalScroll(rememberScrollState())

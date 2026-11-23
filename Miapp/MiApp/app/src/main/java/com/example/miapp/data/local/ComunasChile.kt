@@ -2,6 +2,8 @@ package com.example.miapp.data.local
 
 import com.example.miapp.data.model.Ubicacion
 
+// Las 346 comunas de Chile agrupadas por region. Son datos fijos (no estan en Room):
+// sirven para sugerir ciudades mientras el usuario escribe desde donde dona.
 object ComunasChile {
 
     private fun region(nombre: String, vararg comunas: String) =

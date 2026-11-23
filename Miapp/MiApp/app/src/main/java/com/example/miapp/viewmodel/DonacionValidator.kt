@@ -7,6 +7,7 @@ import com.example.miapp.util.formatoPesos
 import com.example.miapp.util.hoyUtcMillis
 import java.util.Calendar
 
+// Todas las reglas de validacion viven aqui, separadas de la interfaz.
 object DonacionValidator {
 
     const val MONTO_MINIMO = 1_000
@@ -31,6 +32,7 @@ object DonacionValidator {
         terminos = if (!f.aceptaTerminos) "Debes aceptar los términos y condiciones" else null
     )
 
+    // Debe ser una ciudad o comuna real de Chile (se ignoran mayusculas y tildes)
     private fun validarUbicacion(texto: String): String? = when {
         texto.isBlank() -> "Indica desde qué parte de Chile donas"
         UbicacionRepository.encontrarExacta(texto) == null -> "Elige una ciudad o comuna de la lista"
@@ -103,8 +105,10 @@ object DonacionValidator {
         }
     }
 
+    // American Express empieza con 34 o 37 y usa CVV de 4 digitos
     fun esAmex(numero: String) = numero.startsWith("34") || numero.startsWith("37")
 
+    // Algoritmo de Luhn: detecta numeros de tarjeta mal escritos
     fun cumpleLuhn(numero: String): Boolean {
         var suma = 0
         var duplicar = false

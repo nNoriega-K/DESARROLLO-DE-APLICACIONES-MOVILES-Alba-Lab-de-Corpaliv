@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+// En pantallas anchas (telefono acostado, tablet) las listas y formularios no deben
+// estirarse de lado a lado: se centran y se limitan a un ancho comodo de leer.
 @Composable
 fun ContenidoCentrado(
     modifier: Modifier = Modifier,

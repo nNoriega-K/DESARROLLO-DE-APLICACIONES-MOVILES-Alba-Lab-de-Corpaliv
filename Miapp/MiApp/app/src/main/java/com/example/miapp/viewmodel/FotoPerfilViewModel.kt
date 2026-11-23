@@ -21,14 +21,16 @@ class FotoPerfilViewModel(application: Application) : AndroidViewModel(applicati
     val foto: StateFlow<ImageBitmap?> = _foto.asStateFlow()
 
     init {
-
+        // Al abrir la app, carga la foto guardada (si existe)
         viewModelScope.launch {
             _foto.value = withContext(Dispatchers.IO) { repositorio.cargar() }
         }
     }
 
+    // Direccion temporal donde la camara va a dejar la foto
     fun crearUriCamara(): Uri = repositorio.crearUriCamara()
 
+    // La camara tomo la foto: se guarda como foto de perfil y se borra el temporal
     fun guardarFotoDeCamara(uri: Uri) {
         viewModelScope.launch {
             val nueva = withContext(Dispatchers.IO) {
@@ -40,6 +42,7 @@ class FotoPerfilViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    // El usuario cancelo la camara: se borra el archivo temporal que quedo vacio
     fun descartarFotosTemporales() {
         viewModelScope.launch(Dispatchers.IO) { repositorio.limpiarTemporales() }
     }

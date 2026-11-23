@@ -1,7 +1,9 @@
 package com.example.miapp.data.model
 
+// Cada campo del formulario que puede mostrar un error
 enum class Campo { Nombre, Correo, Ubicacion, Monto, Fecha, Tarjeta, Vencimiento, Cvv, Terminos }
 
+// Mensaje de error de cada campo (null = el campo esta bien)
 data class DonacionErrores(
     val nombre: String? = null,
     val correo: String? = null,
@@ -17,6 +19,7 @@ data class DonacionErrores(
         get() = listOf(nombre, correo, ubicacion, monto, fecha, tarjeta, vencimiento, cvv, terminos)
             .any { it != null }
 
+    // Deja solo los errores de los campos indicados (los que el usuario ya toco)
     fun soloDe(campos: Set<Campo>) = DonacionErrores(
         nombre = nombre.takeIf { Campo.Nombre in campos },
         correo = correo.takeIf { Campo.Correo in campos },

@@ -25,11 +25,15 @@ class NotasViewModel(application: Application) : AndroidViewModel(application) {
     private val repositorio =
         NotaRepository(AppDatabase.getInstance(application).notaDao())
 
+    // ---- Formulario ----
     private val _form = MutableStateFlow(NotaForm())
     val form: StateFlow<NotaForm> = _form.asStateFlow()
 
+    // Campos que el usuario ya toco: solo a esos se les muestra el error
     private val _tocados = MutableStateFlow<Set<CampoNota>>(emptySet())
 
+    // Los errores se recalculan solos cada vez que cambia el formulario,
+    // asi desaparecen apenas el usuario corrige el campo.
     val errores: StateFlow<NotaErrores> = combine(_form, _tocados) { datos, tocados ->
         NotaValidator.validar(datos).soloDe(tocados)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotaErrores())
@@ -37,13 +41,16 @@ class NotasViewModel(application: Application) : AndroidViewModel(application) {
     private val _guardando = MutableStateFlow(false)
     val guardando: StateFlow<Boolean> = _guardando.asStateFlow()
 
+    // ---- Lista y busqueda ----
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
 
+    // Cantidad total de notas guardadas (sin filtrar)
     val totalNotas: StateFlow<Int> = repositorio.notas
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    // Notas que coinciden con lo que se escribe en el buscador (en titulo o contenido)
     val notas: StateFlow<List<Nota>> = combine(repositorio.notas, _busqueda) { lista, texto ->
         val consulta = texto.trim()
         if (consulta.isEmpty()) {
@@ -56,8 +63,11 @@ class NotasViewModel(application: Application) : AndroidViewModel(application) {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // ---- Mensajes para el usuario (se muestran en un Snackbar) ----
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
+
+    // ---- Acciones ----
 
     fun actualizarTitulo(valor: String) =
         _form.update { it.copy(titulo = valor.take(NotaValidator.TITULO_MAX)) }
@@ -65,6 +75,7 @@ class NotasViewModel(application: Application) : AndroidViewModel(application) {
     fun actualizarContenido(valor: String) =
         _form.update { it.copy(contenido = valor.take(NotaValidator.CONTENIDO_MAX)) }
 
+    // Se llama cuando el usuario sale de un campo
     fun tocar(campo: CampoNota) = _tocados.update { it + campo }
 
     fun actualizarBusqueda(valor: String) {
@@ -74,6 +85,7 @@ class NotasViewModel(application: Application) : AndroidViewModel(application) {
     fun guardar() {
         if (_guardando.value) return
 
+        // Al presionar "Guardar" se muestran los errores de TODOS los campos
         _tocados.value = CampoNota.entries.toSet()
 
         val datos = _form.value

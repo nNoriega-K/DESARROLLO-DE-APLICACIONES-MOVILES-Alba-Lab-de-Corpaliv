@@ -3,6 +3,7 @@ package com.example.miapp.viewmodel
 import com.example.miapp.data.model.NotaErrores
 import com.example.miapp.data.model.NotaForm
 
+// Todas las reglas de validacion viven aqui, separadas de la interfaz.
 object NotaValidator {
 
     const val TITULO_MIN = 3

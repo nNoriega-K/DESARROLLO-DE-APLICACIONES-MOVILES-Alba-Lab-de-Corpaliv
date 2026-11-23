@@ -45,6 +45,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.viewmodel.FotoPerfilViewModel
 
+// Foto de perfil circular. Al tocarla se abre un menu con dos opciones:
+//  - Tomar foto: usa la camara (pide el permiso CAMERA si todavia no esta concedido)
+//  - Elegir de la galeria: usa el Photo Picker del sistema (no necesita permisos)
+// Guardar y cargar la imagen lo hace FotoPerfilViewModel con FotoPerfilRepository;
+// aqui solo se dibuja y se piden los recursos del dispositivo.
 @Composable
 fun FotoPerfil(
     modifier: Modifier = Modifier,
@@ -56,15 +61,17 @@ fun FotoPerfil(
 
     var menuAbierto by remember { mutableStateOf(false) }
     var mostrarAyudaPermiso by remember { mutableStateOf(false) }
-
+    // rememberSaveable: si el telefono se gira mientras la camara esta abierta, no se pierde
     var uriCamara by rememberSaveable { mutableStateOf<Uri?>(null) }
 
+    // ---- Galeria ----
     val galeria = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) viewModel.guardarFoto(uri)
     }
 
+    // ---- Camara ----
     val camara = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { exito ->
@@ -87,6 +94,7 @@ fun FotoPerfil(
         }
     }
 
+    // ---- Permiso de camara ----
     val permisoCamara = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
@@ -102,6 +110,7 @@ fun FotoPerfil(
         if (concedido) abrirCamara() else permisoCamara.launch(Manifest.permission.CAMERA)
     }
 
+    // ---- Interfaz ----
     Box(modifier = modifier) {
         Box(
             modifier = Modifier
@@ -154,6 +163,7 @@ fun FotoPerfil(
         }
     }
 
+    // Si el usuario no da el permiso, se le explica para que se usa y se le ofrece ir a Ajustes
     if (mostrarAyudaPermiso) {
         AlertDialog(
             onDismissRequest = { mostrarAyudaPermiso = false },
@@ -178,6 +188,7 @@ fun FotoPerfil(
     }
 }
 
+// Abre la pantalla de Ajustes de esta app, donde se puede activar el permiso
 private fun abrirAjustesDeLaApp(context: Context) {
     val intent = Intent(
         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

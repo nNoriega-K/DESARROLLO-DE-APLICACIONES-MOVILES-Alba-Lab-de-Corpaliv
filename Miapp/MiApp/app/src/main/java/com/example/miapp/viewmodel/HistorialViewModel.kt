@@ -16,6 +16,7 @@ class HistorialViewModel(application: Application) : AndroidViewModel(applicatio
     private val repositorio =
         DonacionRepository(AppDatabase.getInstance(application).donacionDao())
 
+    // Se actualiza sola cuando se agrega o elimina una donacion
     val donaciones: StateFlow<List<Donacion>> = repositorio.donaciones
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
+// Mensaje de error con icono. Se usa en todos los campos del formulario.
 @Composable
 fun MensajeError(texto: String, modifier: Modifier = Modifier) {
     Row(
@@ -45,6 +46,7 @@ fun MensajeError(texto: String, modifier: Modifier = Modifier) {
     }
 }
 
+// Error que aparece y desaparece con animacion (para checkbox, etc.)
 @Composable
 fun ErrorAnimado(error: String?, modifier: Modifier = Modifier) {
     AnimatedContent(targetState = error, modifier = modifier, label = "errorAnimado") { mensaje ->
@@ -52,6 +54,8 @@ fun ErrorAnimado(error: String?, modifier: Modifier = Modifier) {
     }
 }
 
+// Texto bajo un campo: el error (animado) o, si no hay error, una ayuda.
+// Siempre ocupa una linea para que el formulario no "salte" al aparecer un error.
 @Composable
 fun TextoApoyo(error: String?, ayuda: String?) {
     AnimatedContent(targetState = error, label = "textoApoyo") { mensaje ->
@@ -59,6 +63,7 @@ fun TextoApoyo(error: String?, ayuda: String?) {
     }
 }
 
+// Campo de texto reutilizable con validacion visual integrada
 @Composable
 fun CampoFormulario(
     value: String,
@@ -98,7 +103,7 @@ fun CampoFormulario(
                     tuvoFoco = true
                 } else if (tuvoFoco) {
                     tuvoFoco = false
-                    onPerdioFoco()                                                  
+                    onPerdioFoco() // el usuario salio del campo: ahora si se valida
                 }
             }
     )

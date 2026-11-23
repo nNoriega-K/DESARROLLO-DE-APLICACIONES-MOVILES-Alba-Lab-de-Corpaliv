@@ -5,6 +5,8 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 
+// Muestra "4111111111111111" como "4111 1111 1111 1111".
+// El valor guardado sigue siendo solo digitos; esto es solo como se ve.
 class TarjetaVisualTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val original = text.text
@@ -25,6 +27,7 @@ class TarjetaVisualTransformation : VisualTransformation {
     }
 }
 
+// Muestra "0828" como "08/28"
 class VencimientoVisualTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val original = text.text

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
+// Lista desplegable con validacion visual
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CampoDesplegable(
@@ -39,7 +40,7 @@ fun CampoDesplegable(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido) },
             isError = error != null,
             supportingText = { TextoApoyo(error = error, ayuda = null) },
-
+            // menuAnchor conecta el campo con el menu: sin esto el menu no se abre
             modifier = Modifier
                 .menuAnchor()
                 .fillMaxWidth()

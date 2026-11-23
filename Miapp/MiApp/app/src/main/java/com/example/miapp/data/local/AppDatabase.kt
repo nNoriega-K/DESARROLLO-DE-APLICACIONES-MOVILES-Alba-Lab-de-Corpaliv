@@ -9,6 +9,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.miapp.data.model.Donacion
 import com.example.miapp.data.model.Nota
 
+// Base de datos local de la app (Room). Si se agregan tablas nuevas,
+// se suman en "entities", se sube "version" y se agrega una migracion.
 @Database(entities = [Donacion::class, Nota::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
@@ -19,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instancia: AppDatabase? = null
 
+        // Version 1 -> 2: se agrega la tabla de notas. Las donaciones ya guardadas se conservan.
         private val MIGRACION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -31,6 +34,9 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Version 2 -> 3: la donacion ya no tiene "destino" ni "mensual"; ahora guarda la "ubicacion".
+        // SQLite no puede quitar columnas facilmente, asi que se crea la tabla nueva,
+        // se copian las donaciones existentes y se reemplaza la vieja.
         private val MIGRACION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -43,7 +49,7 @@ abstract class AppDatabase : RoomDatabase() {
                             "`fechaCargo` INTEGER NOT NULL, " +
                             "`creadaEn` INTEGER NOT NULL)"
                 )
-
+                // Las donaciones antiguas no tenian ubicacion: quedan como "Sin especificar"
                 db.execSQL(
                     "INSERT INTO `donaciones_nueva` " +
                             "(`id`, `nombre`, `correo`, `monto`, `ubicacion`, `fechaCargo`, `creadaEn`) " +
@@ -55,6 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Una sola base de datos para toda la app
         fun getInstance(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: Room.databaseBuilder(

@@ -5,6 +5,8 @@ import com.example.miapp.data.model.Nota
 import com.example.miapp.data.model.NotaForm
 import kotlinx.coroutines.flow.Flow
 
+// Unico punto de acceso a las notas guardadas.
+// El ViewModel habla con este repositorio y no con la base de datos directamente.
 class NotaRepository(private val dao: NotaDao) {
 
     val notas: Flow<List<Nota>> = dao.observarTodas()

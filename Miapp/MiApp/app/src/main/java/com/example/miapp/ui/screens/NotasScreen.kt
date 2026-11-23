@@ -1,5 +1,6 @@
 package com.example.miapp.ui.screens
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,10 +46,13 @@ import com.example.miapp.data.model.CampoNota
 import com.example.miapp.data.model.Nota
 import com.example.miapp.ui.components.CampoFormulario
 import com.example.miapp.ui.components.ContenidoCentrado
+import com.example.miapp.ui.components.escalaAlPresionar
 import com.example.miapp.util.formatoFechaHora
 import com.example.miapp.viewmodel.NotaValidator
 import com.example.miapp.viewmodel.NotasViewModel
 
+// Pantalla de notas: formulario para crear, buscador y lista de notas guardadas.
+// Solo dibuja: las reglas y el guardado estan en NotasViewModel.
 @Composable
 fun NotasScreen(
     modifier: Modifier = Modifier,
@@ -65,6 +69,7 @@ fun NotasScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var porEliminar by remember { mutableStateOf<Nota?>(null) }
 
+    // Cada vez que el ViewModel deja un mensaje, se muestra y luego se limpia
     LaunchedEffect(mensaje) {
         mensaje?.let {
             snackbarHostState.showSnackbar(it)
@@ -80,7 +85,7 @@ fun NotasScreen(
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
+            // ---------- Encabezado ----------
             item {
                 Column {
                     Text("Mis notas", style = MaterialTheme.typography.headlineMedium)
@@ -88,6 +93,7 @@ fun NotasScreen(
                 }
             }
 
+            // ---------- Formulario ----------
             item {
                 CampoFormulario(
                     value = form.titulo,
@@ -119,15 +125,20 @@ fun NotasScreen(
                 )
             }
             item {
+                val interaccion = remember { MutableInteractionSource() }
                 Button(
                     onClick = viewModel::guardar,
                     enabled = !guardando,
-                    modifier = Modifier.fillMaxWidth()
+                    interactionSource = interaccion,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .escalaAlPresionar(interaccion)
                 ) {
                     Text(if (guardando) "Guardando..." else "Guardar nota")
                 }
             }
 
+            // ---------- Buscador ----------
             item {
                 Column(modifier = Modifier.padding(top = 12.dp)) {
                     Text(
@@ -158,6 +169,7 @@ fun NotasScreen(
                 )
             }
 
+            // ---------- Lista ----------
             when {
                 totalNotas == 0 -> item {
                     Text("Todavía no hay notas. Guarda la primera usando el formulario.")
@@ -186,6 +198,7 @@ fun NotasScreen(
         )
     }
 
+    // ---------- Confirmacion para eliminar ----------
     porEliminar?.let { nota ->
         AlertDialog(
             onDismissRequest = { porEliminar = null },

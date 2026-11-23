@@ -1,7 +1,10 @@
 package com.example.miapp.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,16 +21,24 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.miapp.R
 import com.example.miapp.ui.Pantalla
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Si la pantalla tiene menos de esta altura (telefono acostado) la cabecera se hace mas chica
 private const val ALTURA_COMPACTA_DP = 500
 
 @Composable
@@ -43,20 +54,29 @@ fun AppDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet {
-
+                // Todo el contenido del menu hace scroll: con el telefono acostado
+                // la pantalla es baja y antes solo se veian los primeros items.
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    CabeceraMenu()
+                    // Cuando el menu se abre, la cabecera y cada opcion entran una tras otra
+                    val menuAbierto = drawerState.targetValue == DrawerValue.Open
 
-                    Pantalla.entries.forEach { pantalla ->
-                        NavigationDrawerItem(
-                            label = { Text(pantalla.titulo) },
-                            selected = pantallaActual == pantalla,
-                            onClick = {
-                                onPantallaSeleccionada(pantalla)
-                                scope.launch { drawerState.close() }
-                            },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
-                        )
+                    EntradaEscalonada(indice = 0, activo = menuAbierto) {
+                        CabeceraMenu()
+                    }
+
+                    // Un item por cada pantalla definida en el enum Pantalla
+                    Pantalla.entries.forEachIndexed { indice, pantalla ->
+                        EntradaEscalonada(indice = indice + 1, activo = menuAbierto) {
+                            NavigationDrawerItem(
+                                label = { Text(pantalla.titulo) },
+                                selected = pantallaActual == pantalla,
+                                onClick = {
+                                    onPantallaSeleccionada(pantalla)
+                                    scope.launch { drawerState.close() }
+                                },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                            )
+                        }
                     }
                 }
             }
@@ -68,6 +88,47 @@ fun AppDrawer(
     }
 }
 
+// Animacion de entrada: cuando "activo" pasa a true, el contenido aparece desvaneciendose
+// y deslizandose desde la izquierda, con un retraso segun su posicion (indice) para que
+// las opciones entren una despues de otra. Reserva su espacio desde el inicio,
+// asi el menu no "salta" mientras se anima.
+@Composable
+private fun EntradaEscalonada(
+    indice: Int,
+    activo: Boolean,
+    contenido: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(activo) {
+        if (activo) {
+            delay(80L + indice * 45L)
+            visible = true
+        } else {
+            visible = false
+        }
+    }
+
+    val progreso by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 300),
+        label = "entradaEscalonada"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = progreso
+                translationX = (1f - progreso) * -32.dp.toPx()
+            }
+    ) {
+        contenido()
+    }
+}
+
+// Foto de perfil + logo. En vertical va apilado; en horizontal (poca altura) va en una fila
+// mas chica para dejar espacio a las opciones del menu.
 @Composable
 private fun CabeceraMenu() {
     val compacta = LocalConfiguration.current.screenHeightDp < ALTURA_COMPACTA_DP
