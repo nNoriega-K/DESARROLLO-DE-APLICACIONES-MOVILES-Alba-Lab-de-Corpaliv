@@ -40,6 +40,18 @@ public class DonacionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Donación no encontrada: " + id));
     }
 
+    // PUT: cambia los datos de la donacion. El id, el usuario dueño, la fecha de registro
+    // y el estado no se tocan. 404 si no existe o es de otro usuario.
+    public Donacion actualizar(Long id, Donacion datos, String usuario) {
+        Donacion actual = obtener(id, usuario);
+        actual.setNombre(datos.getNombre().trim());
+        actual.setCorreo(datos.getCorreo().trim());
+        actual.setMonto(datos.getMonto());
+        actual.setUbicacion(datos.getUbicacion().trim());
+        actual.setFechaCargo(datos.getFechaCargo());
+        return donacionRepository.save(actual);
+    }
+
     public void eliminar(Long id, String usuario) {
         donacionRepository.delete(obtener(id, usuario));
     }

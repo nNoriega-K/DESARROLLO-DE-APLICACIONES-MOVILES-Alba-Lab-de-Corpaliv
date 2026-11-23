@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,6 +55,16 @@ public class DonacionController {
     public ResponseEntity<DonacionDTO> obtenerDonacion(@PathVariable Long id,
                                                        @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.ok(DonacionDTO.fromModel(donacionService.obtener(id, jwt.getSubject())));
+    }
+
+    // Boton "Editar" del Historial de la app -> 200 con la donacion cambiada
+    // (400 si los datos no son validos, 404 si no existe o es de otro usuario)
+    @PutMapping("/{id}")
+    public ResponseEntity<DonacionDTO> actualizarDonacion(@PathVariable Long id,
+                                                         @Valid @RequestBody DonacionDTO donacionDto,
+                                                         @AuthenticationPrincipal Jwt jwt) {
+        Donacion cambiada = donacionService.actualizar(id, donacionDto.toModel(), jwt.getSubject());
+        return ResponseEntity.ok(DonacionDTO.fromModel(cambiada));
     }
 
     @DeleteMapping("/{id}")

@@ -5,6 +5,7 @@ import java.util.Date;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.JwtException;
@@ -14,15 +15,24 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    private final Key key = Keys.hmacShaKeyFor("esta_es_mi_compleja_clave_secreta".getBytes());
-//    private final Key key = Keys.hmacShaKeyFor("9f3c2a87d1e64b55c6f4ab90e1d73c5f2d89b7aa34df56e0a1bf92c47e68d12f".getBytes());
+    private final Key key;
+
+    // La clave sale de la variable de entorno SECRET (docker-compose.yml), la misma que usan
+    // el gateway y los demas servicios para validar el token. Si no existe, se usa jwt.secret.
+    // Con 33 bytes jjwt firma en HS256, por eso todos validan con HmacSHA256.
+    public JwtService(@Value("${SECRET:${jwt.secret}}") String secret) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
 
 
-    public String generateToken(String email) {
+    // El token lleva el correo (subject) y el rol ("USER" o "ADMIN").
+    // producto-service lee el claim "role" para permitir crear, editar y borrar productos solo a ADMIN.
+    public String generateToken(String email, String role) {
         Date ahora = new Date();
         Date expiration = new Date(ahora.getTime() + 1000 * 60 * 60);
         return Jwts.builder()
         .subject(email)
+        .claim("role", role)
         .issuedAt(new Date())
         .expiration(expiration)
         .signWith(key)

@@ -19,13 +19,16 @@ services:
       - producto-service
       - donacion-service
 
-  # Registro y login: entrega el JWT
+  # Registro y login: entrega el JWT (con el rol USER o ADMIN)
   auth-service:
     build: ./auth-service
     ports:
       - "9094:9094"
     environment:
       <<: *common-env
+      # Administrador que se crea solo al arrancar (puede crear, editar y borrar productos)
+      ADMIN_EMAIL: "admin@albalab.cl"
+      ADMIN_PASSWORD: "admin123"
 
   # Catalogo de la app (Bolsa Alba Lab, Difusor Colgante)
   producto-service:
