@@ -6,12 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,14 +34,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.data.model.Donacion
+import com.example.miapp.ui.components.CampoFormulario
 import com.example.miapp.ui.components.CargandoDatos
 import com.example.miapp.ui.components.ContenidoCentrado
 import com.example.miapp.ui.components.ErrorDeCarga
 import com.example.miapp.util.formatoFechaUtc
 import com.example.miapp.util.formatoPesos
+import com.example.miapp.viewmodel.EdicionDonacion
 import com.example.miapp.viewmodel.EstadoCarga
 import com.example.miapp.viewmodel.HistorialViewModel
 
@@ -46,6 +56,7 @@ fun HistorialScreen(
 ) {
     val estado by viewModel.estado.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
+    val edicion by viewModel.edicion.collectAsState()
     var porEliminar by remember { mutableStateOf<Donacion?>(null) }
 
     // Cada vez que se abre la pantalla se pide la lista actualizada al servidor
@@ -83,6 +94,10 @@ fun HistorialScreen(
                     modifier = Modifier.padding(top = 8.dp)
                 )
                 Text("Cuando hagas una, aparecerá aquí.")
+                TextButton(onClick = viewModel::cargar) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Text("  Recargar")
+                }
             }
         } else {
             LazyColumn(
@@ -92,7 +107,16 @@ fun HistorialScreen(
             ) {
                 item {
                     Column {
-                        Text("Historial", style = MaterialTheme.typography.headlineMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Historial",
+                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = viewModel::cargar) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Recargar historial")
+                            }
+                        }
                         Text(
                             "${donaciones.size} donaciones · Total " +
                                     formatoPesos(donaciones.sumOf { it.monto })
@@ -102,6 +126,7 @@ fun HistorialScreen(
                 items(donaciones, key = { it.id }) { donacion ->
                     TarjetaDonacion(
                         donacion = donacion,
+                        onEditar = { viewModel.empezarEdicion(donacion) },
                         onEliminar = { porEliminar = donacion },
                         modifier = Modifier.animateItem()
                     )
@@ -113,13 +138,15 @@ fun HistorialScreen(
     mensaje?.let { texto ->
         AlertDialog(
             onDismissRequest = viewModel::limpiarMensaje,
-            title = { Text("No se pudo eliminar") },
+            title = { Text("No se pudo completar") },
             text = { Text(texto) },
             confirmButton = {
                 TextButton(onClick = viewModel::limpiarMensaje) { Text("Entendido") }
             }
         )
     }
+
+    edicion?.let { DialogoEditarDonacion(it, viewModel) }
 
     porEliminar?.let { donacion ->
         AlertDialog(
@@ -142,6 +169,7 @@ fun HistorialScreen(
 @Composable
 private fun TarjetaDonacion(
     donacion: Donacion,
+    onEditar: () -> Unit,
     onEliminar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -165,6 +193,12 @@ private fun TarjetaDonacion(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            IconButton(onClick = onEditar) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Editar donación"
+                )
+            }
             IconButton(onClick = onEliminar) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -178,3 +212,59 @@ private fun TarjetaDonacion(
 // "RECIBIDA" -> "Recibida", "EN_REVISION" -> "En revision"
 private fun textoEstado(estado: String): String =
     estado.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+
+// Editar una donacion: nombre, correo, monto y comuna (PUT /donaciones/{id}).
+// La fecha del cargo y el estado no se cambian; la tarjeta nunca se guardo.
+@Composable
+private fun DialogoEditarDonacion(edicion: EdicionDonacion, viewModel: HistorialViewModel) {
+    val e = edicion.errores
+    AlertDialog(
+        onDismissRequest = viewModel::cancelarEdicion,
+        title = { Text("Editar donación") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                CampoFormulario(
+                    value = edicion.nombre,
+                    onValueChange = viewModel::editarNombre,
+                    label = "Nombre completo",
+                    error = e.nombre
+                )
+                CampoFormulario(
+                    value = edicion.correo,
+                    onValueChange = viewModel::editarCorreo,
+                    label = "Correo electrónico",
+                    error = e.correo,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                )
+                CampoFormulario(
+                    value = edicion.monto,
+                    onValueChange = viewModel::editarMonto,
+                    label = "Monto (CLP)",
+                    error = e.monto,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+                CampoFormulario(
+                    value = edicion.ubicacion,
+                    onValueChange = viewModel::editarUbicacion,
+                    label = "Ciudad o comuna",
+                    error = e.ubicacion,
+                    ayuda = "Por ejemplo Santiago o Ñuñoa"
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::guardarEdicion, enabled = !edicion.guardando) {
+                if (edicion.guardando) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Text("Guardar")
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = viewModel::cancelarEdicion, enabled = !edicion.guardando) {
+                Text("Cancelar")
+            }
+        }
+    )
+}

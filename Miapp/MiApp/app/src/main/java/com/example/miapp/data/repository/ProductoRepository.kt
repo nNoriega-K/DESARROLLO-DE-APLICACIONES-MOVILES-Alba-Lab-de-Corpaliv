@@ -22,6 +22,22 @@ class ProductoRepository(
         api.listar().map { it.aProducto() }
     }
 
+    // ---- Administracion (solo ADMIN). Trabaja con ProductoRemoto porque necesita el nombre de la imagen. ----
+
+    suspend fun listarParaAdministrar(): List<ProductoRemoto> =
+        withContext(Dispatchers.IO) { api.listar() }
+
+    suspend fun crear(producto: ProductoRemoto): ProductoRemoto =
+        withContext(Dispatchers.IO) { api.crear(producto) }
+
+    suspend fun actualizar(producto: ProductoRemoto): ProductoRemoto =
+        withContext(Dispatchers.IO) { api.actualizar(producto) }
+
+    suspend fun eliminar(id: Long) = withContext(Dispatchers.IO) { api.eliminar(id) }
+
+    // Para mostrar la foto en la lista de administracion
+    fun imagenDe(producto: ProductoRemoto): Int = imagenLocal(producto.imagen)
+
     private fun ProductoRemoto.aProducto() = Producto(
         id = id.toString(),
         sku = sku,

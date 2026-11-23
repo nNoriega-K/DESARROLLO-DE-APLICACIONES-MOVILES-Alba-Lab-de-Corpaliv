@@ -32,6 +32,15 @@ object DonacionValidator {
         terminos = if (!f.aceptaTerminos) "Debes aceptar los términos y condiciones" else null
     )
 
+    // Boton "Editar" del Historial: solo se cambian nombre, correo, monto y ubicacion
+    // (la tarjeta nunca se guarda, asi que no se vuelve a pedir)
+    fun validarEdicion(nombre: String, correo: String, monto: String, ubicacion: String) = DonacionErrores(
+        nombre = validarNombre(nombre),
+        correo = validarCorreo(correo),
+        monto = validarMonto(monto),
+        ubicacion = validarUbicacion(ubicacion)
+    )
+
     // Debe ser una ciudad o comuna real de Chile (se ignoran mayusculas y tildes)
     private fun validarUbicacion(texto: String): String? = when {
         texto.isBlank() -> "Indica desde qué parte de Chile donas"

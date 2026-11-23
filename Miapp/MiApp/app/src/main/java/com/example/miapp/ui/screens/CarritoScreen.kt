@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.data.model.ItemCarrito
 import com.example.miapp.ui.components.ContenidoCentrado
+import com.example.miapp.ui.components.EquivalenciaMoneda
 import com.example.miapp.ui.components.SelectorCantidad
 import com.example.miapp.ui.components.escalaAlPresionar
 import com.example.miapp.util.formatoPesos
@@ -309,6 +310,8 @@ private fun ResumenCompra(
                     fontWeight = FontWeight.Bold
                 )
             }
+            // API externa: el total tambien en dolares y euros
+            EquivalenciaMoneda(montoClp = total)
             Button(
                 onClick = onComprar,
                 enabled = !procesando,

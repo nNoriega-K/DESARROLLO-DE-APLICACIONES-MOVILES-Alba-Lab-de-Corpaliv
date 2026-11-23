@@ -10,6 +10,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,9 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.miapp.ui.components.AppDrawer
 import com.example.miapp.ui.components.AppTopBar
+import com.example.miapp.ui.screens.AdminProductosScreen
 import com.example.miapp.ui.screens.CarritoScreen
 import com.example.miapp.ui.screens.DonacionesScreen
 import com.example.miapp.ui.screens.HistorialScreen
@@ -29,6 +32,7 @@ import com.example.miapp.ui.screens.NotasScreen
 import com.example.miapp.ui.screens.ProductosScreen
 import com.example.miapp.ui.screens.RequiereSesion
 import com.example.miapp.data.local.Sesion
+import com.example.miapp.data.remote.ROL_ADMIN
 import com.example.miapp.viewmodel.CarritoViewModel
 
 private const val DURACION_TRANSICION_MS = 320
@@ -45,9 +49,14 @@ fun App() {
 
     // Correo del usuario con sesion iniciada (null = sin sesion)
     val correoSesion by Sesion.correo.collectAsState()
+    val esAdmin = Sesion.rol.collectAsState().value == ROL_ADMIN
+
+    // "Administrar productos" solo aparece en el menu para el administrador
+    val pantallasMenu = Pantalla.entries.filter { it != Pantalla.Administrar || esAdmin }
 
     AppDrawer(
         pantallaActual = pantallaActual,
+        pantallas = pantallasMenu,
         onPantallaSeleccionada = { pantallaActual = it },
         correoSesion = correoSesion,
         onCerrarSesion = { Sesion.cerrar() }
@@ -100,6 +109,16 @@ fun App() {
                         HistorialScreen()
                     }
                     Pantalla.Notas -> NotasScreen()
+                    Pantalla.Administrar -> RequiereSesion("Inicia sesión con la cuenta de administrador.") {
+                        if (esAdmin) {
+                            AdminProductosScreen()
+                        } else {
+                            Text(
+                                "Esta pantalla es solo para el administrador.",
+                                modifier = Modifier.padding(24.dp)
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -15,6 +15,7 @@ object Sesion {
     private const val ARCHIVO = "sesion"
     private const val CLAVE_TOKEN = "token"
     private const val CLAVE_CORREO = "correo"
+    private const val CLAVE_ROL = "rol"
 
     private var preferencias: SharedPreferences? = null
 
@@ -24,26 +25,34 @@ object Sesion {
     private val _correo = MutableStateFlow<String?>(null)
     val correo: StateFlow<String?> = _correo.asStateFlow()
 
+    // "USER" o "ADMIN" (el ADMIN ve la pantalla para administrar productos)
+    private val _rol = MutableStateFlow<String?>(null)
+    val rol: StateFlow<String?> = _rol.asStateFlow()
+
     fun iniciar(context: Context) {
         if (preferencias != null) return
         val prefs = context.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
         preferencias = prefs
         _token.value = prefs.getString(CLAVE_TOKEN, null)
         _correo.value = prefs.getString(CLAVE_CORREO, null)
+        _rol.value = prefs.getString(CLAVE_ROL, null)
     }
 
-    fun guardar(token: String, correo: String) {
+    fun guardar(token: String, correo: String, rol: String) {
         preferencias?.edit()
             ?.putString(CLAVE_TOKEN, token)
             ?.putString(CLAVE_CORREO, correo)
+            ?.putString(CLAVE_ROL, rol)
             ?.apply()
         _token.value = token
         _correo.value = correo
+        _rol.value = rol
     }
 
     fun cerrar() {
         preferencias?.edit()?.clear()?.apply()
         _token.value = null
         _correo.value = null
+        _rol.value = null
     }
 }

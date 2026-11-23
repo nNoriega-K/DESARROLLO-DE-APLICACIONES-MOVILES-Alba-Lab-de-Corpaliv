@@ -54,6 +54,7 @@ import com.example.miapp.data.model.DonacionForm
 import com.example.miapp.data.model.Ubicacion
 import com.example.miapp.ui.components.CampoFecha
 import com.example.miapp.ui.components.CampoFormulario
+import com.example.miapp.ui.components.EquivalenciaMoneda
 import com.example.miapp.ui.components.CampoUbicacion
 import com.example.miapp.ui.components.ErrorAnimado
 import com.example.miapp.ui.components.escalaAlPresionar
@@ -267,6 +268,9 @@ private fun SeccionDonacion(
         ),
         onPerdioFoco = { viewModel.tocar(Campo.Monto) }
     )
+
+    // API externa: el monto tambien en dolares y euros (no pasa por nuestros microservicios)
+    EquivalenciaMoneda(montoClp = form.monto.toIntOrNull())
 
     CampoFecha(
         fechaMillis = form.fechaCargo,

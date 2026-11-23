@@ -9,5 +9,7 @@ enum class Pantalla(val titulo: String) {
     Carrito("Carrito"),
     Donaciones("Donaciones"),
     Historial("Historial"),
-    Notas("Notas")
+    Notas("Notas"),
+    // Solo aparece en el menu para el rol ADMIN (ver App.kt)
+    Administrar("Administrar productos")
 }

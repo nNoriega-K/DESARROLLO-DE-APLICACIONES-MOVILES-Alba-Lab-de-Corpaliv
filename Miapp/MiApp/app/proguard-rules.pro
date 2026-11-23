@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Retrofit + Gson: no renombrar los DTOs (Gson lee el JSON por el nombre de cada campo)
+-keep class com.example.miapp.data.remote.dto.** { *; }
+-keepattributes Signature, *Annotation*

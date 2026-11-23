@@ -65,12 +65,12 @@ class SesionViewModel(
         viewModelScope.launch {
             _procesando.value = true
             try {
-                val token = withContext(Dispatchers.IO) {
+                val ingreso = withContext(Dispatchers.IO) {
                     // Al crear la cuenta se inicia sesion de inmediato
                     if (datos.creandoCuenta) api.registrar(correo, datos.clave)
                     api.login(correo, datos.clave)
                 }
-                Sesion.guardar(token, correo)
+                Sesion.guardar(ingreso.token, correo, ingreso.rol)
                 _form.value = SesionForm()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

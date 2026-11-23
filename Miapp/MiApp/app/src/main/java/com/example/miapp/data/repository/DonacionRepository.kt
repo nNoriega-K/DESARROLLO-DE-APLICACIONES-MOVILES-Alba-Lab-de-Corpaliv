@@ -25,6 +25,10 @@ class DonacionRepository(private val api: DonacionApi = Backend.donaciones) {
 
     suspend fun listar(): List<Donacion> = withContext(Dispatchers.IO) { api.listar() }
 
+    suspend fun actualizar(donacion: Donacion): Donacion = withContext(Dispatchers.IO) {
+        api.actualizar(donacion)
+    }
+
     suspend fun eliminar(donacion: Donacion) = withContext(Dispatchers.IO) {
         api.eliminar(donacion.id)
     }

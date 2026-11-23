@@ -49,6 +49,7 @@ private const val ALTURA_COMPACTA_DP = 500
 fun AppDrawer(
     pantallaActual: Pantalla,
     onPantallaSeleccionada: (Pantalla) -> Unit,
+    pantallas: List<Pantalla> = Pantalla.entries,
     correoSesion: String? = null,
     onCerrarSesion: () -> Unit = {},
     contenido: @Composable (abrirMenu: () -> Unit) -> Unit
@@ -70,8 +71,8 @@ fun AppDrawer(
                         CabeceraMenu()
                     }
 
-                    // Un item por cada pantalla definida en el enum Pantalla
-                    Pantalla.entries.forEachIndexed { indice, pantalla ->
+                    // Un item por cada pantalla del menu (Administrar solo para ADMIN)
+                    pantallas.forEachIndexed { indice, pantalla ->
                         EntradaEscalonada(indice = indice + 1, activo = menuAbierto) {
                             NavigationDrawerItem(
                                 label = { Text(pantalla.titulo) },
@@ -87,7 +88,7 @@ fun AppDrawer(
 
                     // Sesion del backend: quien ingreso y opcion para salir
                     if (correoSesion != null) {
-                        EntradaEscalonada(indice = Pantalla.entries.size + 1, activo = menuAbierto) {
+                        EntradaEscalonada(indice = pantallas.size + 1, activo = menuAbierto) {
                             Column {
                                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                                 Text(

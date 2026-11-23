@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,6 +37,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,7 +134,8 @@ fun ProductosScreen(
                 is EstadoCarga.Error -> ErrorDeCarga(e.mensaje, onReintentar = productosViewModel::cargar)
                 is EstadoCarga.Listo -> Catalogo(
                     productos = e.datos,
-                    onProductoClick = { idSeleccionado = it.id }
+                    onProductoClick = { idSeleccionado = it.id },
+                    onRecargar = productosViewModel::cargar
                 )
             }
         } else {
@@ -184,7 +187,11 @@ fun ProductosScreen(
 // ---------------------------------------------------------------------------------
 
 @Composable
-private fun Catalogo(productos: List<Producto>, onProductoClick: (Producto) -> Unit) {
+private fun Catalogo(
+    productos: List<Producto>,
+    onProductoClick: (Producto) -> Unit,
+    onRecargar: () -> Unit
+) {
     ContenidoCentrado(anchoMaximo = 1000.dp) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val columnas = if (maxWidth >= ANCHO_DOS_COLUMNAS) 3 else 2
@@ -199,7 +206,18 @@ private fun Catalogo(productos: List<Producto>, onProductoClick: (Producto) -> U
                 // El titulo ocupa todo el ancho de la grilla
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Productos", style = MaterialTheme.typography.headlineMedium)
+                        // Recargar: trae otra vez el catalogo del backend (por ejemplo, despues de
+                        // que el administrador agrega, edita o borra un producto)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Productos",
+                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = onRecargar) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Recargar productos")
+                            }
+                        }
                         Text("Con tu compra apoyas el trabajo de Alba Lab. Toca un producto para ver el detalle.")
                     }
                 }
