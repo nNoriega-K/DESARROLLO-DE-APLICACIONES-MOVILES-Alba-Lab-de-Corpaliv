@@ -12,7 +12,7 @@
 	<artifactId>donacion-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>donacion-service</name>
-	<description>Donaciones de MiApp (Alba Lab)</description>
+	<description>Donaciones de la app CORPALIV (Alba Lab)</description>
 	<properties>
 		<java.version>21</java.version>
 	</properties>

@@ -21,8 +21,8 @@ public class OpenApiConfig {
     public OpenAPI openApi(@Value("${GATEWAY_URL:http://localhost:9090}") String gatewayUrl) {
         return new OpenAPI()
             .info(new Info()
-                .title("Recuperacion (recuperacion-service)")
-                .version("1.0")
+                .title("CORPALIV - Recuperacion de contrasena (recuperacion-service)")
+                .version("2.0")
                 .description("Olvide mi contrasena: codigo de 6 digitos por correo y nueva contrasena. "
                            + "No piden token. Los correos llegan a Mailpit: http://localhost:8025"))
             .servers(List.of(new Server().url(gatewayUrl).description("API Gateway")));

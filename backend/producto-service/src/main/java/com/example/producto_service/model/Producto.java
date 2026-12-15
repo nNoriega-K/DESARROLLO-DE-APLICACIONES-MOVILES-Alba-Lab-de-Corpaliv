@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// Mismos datos que el Producto de MiApp (Kotlin): precio en pesos chilenos (entero),
+// Mismos datos que el Producto de la app CORPALIV (Kotlin): precio en pesos chilenos (entero),
 // "disponibles" vacio = sin control de stock, y una opcion a elegir (ej. el aroma) si corresponde.
 @Entity
 @Data

@@ -12,7 +12,7 @@
 	<artifactId>recuperacion-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>recuperacion-service</name>
-	<description>Recuperacion de contrasena de MiApp (Alba Lab)</description>
+	<description>Recuperacion de contrasena de la app CORPALIV (Alba Lab)</description>
 	<properties>
 		<java.version>21</java.version>
 	</properties>

@@ -24,9 +24,9 @@ public class OpenApiConfig {
     public OpenAPI openApi(@Value("${GATEWAY_URL:http://localhost:9090}") String gatewayUrl) {
         return new OpenAPI()
             .info(new Info()
-                .title("Productos (producto-service)")
-                .version("1.0")
-                .description("Catalogo de Alba Lab. Ver: cualquier usuario con sesion. Crear, editar y borrar: solo ADMIN."))
+                .title("CORPALIV - Productos (producto-service)")
+                .version("2.0")
+                .description("Catalogo de productos de Alba Lab. Ver: cualquier usuario con sesion. Crear, editar y borrar: solo ADMIN (403 para USER)."))
             .servers(List.of(new Server().url(gatewayUrl).description("API Gateway")))
             // Boton "Authorize": pegar el token que entrega POST /auth/login (sin la palabra Bearer)
             .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))

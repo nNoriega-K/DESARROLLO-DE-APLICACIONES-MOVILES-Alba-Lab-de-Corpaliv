@@ -19,7 +19,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 // JSON que consume la app. "opciones" viaja como lista; en la base de datos se guarda como texto separado por ";"
-// Las reglas son las mismas de ProductoValidator en MiApp. Los largos calzan con las columnas de la tabla.
+// Las reglas son las mismas de ProductoValidator en la app CORPALIV. Los largos calzan con las columnas de la tabla.
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

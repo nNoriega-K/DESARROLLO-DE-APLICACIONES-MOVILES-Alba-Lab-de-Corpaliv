@@ -16,7 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/auth")
-@Tag(name = "Usuarios", description = "Registro e inicio de sesion (no piden token)")
+@Tag(name = "Usuarios", description = "Registro e inicio de sesion (no piden token). La recuperacion de contrasena esta en recuperacion-service")
 public class AuthController {
 
     @Autowired

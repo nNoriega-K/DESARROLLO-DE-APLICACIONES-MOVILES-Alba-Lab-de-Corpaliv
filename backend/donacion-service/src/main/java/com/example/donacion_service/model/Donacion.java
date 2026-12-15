@@ -8,7 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// Misma donacion que guarda MiApp en Room (nombre, correo, monto, ubicacion, fechas),
+// Misma donacion que antes guardaba la app CORPALIV en Room (nombre, correo, monto, ubicacion, fechas),
 // mas el usuario dueño (correo del JWT) y el estado de la solicitud.
 // A proposito NO tiene numero de tarjeta ni CVV: esos datos nunca se guardan.
 @Entity

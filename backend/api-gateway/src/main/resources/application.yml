@@ -70,12 +70,12 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
     urls:
-      - name: Usuarios (auth-service)
+      - name: Usuarios y perfil (auth-service)
         url: /doc/auth
       - name: Productos (producto-service)
         url: /doc/productos
       - name: Donaciones (donacion-service)
         url: /doc/donaciones
-      - name: Recuperacion (recuperacion-service)
+      - name: Recuperacion de contrasena (recuperacion-service)
         url: /doc/recuperacion
-    urls-primary-name: Usuarios (auth-service)
+    urls-primary-name: Usuarios y perfil (auth-service)

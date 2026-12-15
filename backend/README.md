@@ -1,6 +1,6 @@
-# Microservicios de MiApp (Alba Lab)
+# Microservicios de CORPALIV (Alba Lab)
 
-Backend de la app **MiApp**: usuarios, catálogo de productos, donaciones y recuperación de contraseña, con **JWT**, **Docker** y el **mirror de Maven** (Google).
+Backend de la app **CORPALIV**: usuarios, catálogo de productos, donaciones y recuperación de contraseña, con **JWT**, **Docker** y el **mirror de Maven** (Google).
 
 ```
 App Android ──► api-gateway :9090 ──► auth-service      :9094  /auth/**        (registro y login, entrega el JWT)
@@ -87,10 +87,10 @@ Reglas del producto: nombre de 3 a 255 caracteres, precio entre 1 y 10.000.000, 
 - Las imágenes siguen en la app: se asocian por el campo `imagen`.
 
 ## Documentación Swagger (en el navegador)
-Con el backend arriba, abre **http://localhost:9090/swagger-ui.html**. Es un solo Swagger para los cuatro microservicios: arriba a la derecha, en **Select a definition**, eliges *Usuarios (auth-service)*, *Productos (producto-service)*, *Donaciones (donacion-service)* o *Recuperacion (recuperacion-service)*.
+Con el backend arriba, abre **http://localhost:9090/swagger-ui.html**. Es un solo Swagger para los cuatro microservicios: arriba a la derecha, en **Select a definition**, eliges *Usuarios y perfil (auth-service)*, *Productos (producto-service)*, *Donaciones (donacion-service)* o *Recuperacion de contrasena (recuperacion-service)*.
 
 - Cada endpoint tiene su descripción, los códigos de respuesta y un ejemplo de body listo.
-- Para probar un endpoint con **Try it out**: primero haz login en *Usuarios* (`POST /auth/login`), copia el `token`, ve a Productos o Donaciones, toca **Authorize** y pégalo (sin la palabra Bearer). Para crear, editar o borrar productos usa el token de `admin@albalab.cl`.
+- Para probar un endpoint con **Try it out**: primero haz login en *Usuarios y perfil* (`POST /auth/login`), copia el `token`, ve a Productos o Donaciones, toca **Authorize** y pégalo (sin la palabra Bearer). Para crear, editar o borrar productos usa el token de `admin@albalab.cl`.
 - Las pruebas salen por el gateway (`http://localhost:9090`), igual que la app y Postman.
 - Cada servicio también tiene su Swagger propio: `http://localhost:9094/swagger-ui.html` (auth), `:9093` (productos), `:9095` (donaciones) y `:9096` (recuperación). El JSON OpenAPI está en `/v3/api-docs`.
 
@@ -108,13 +108,13 @@ En la carpeta `postman/` hay una colección lista con **40 requests** y sus prue
 | 5. Perfil (modificar perfil) | Ver perfil, modificar nombre y teléfono, nombre inválido (400), clave actual incorrecta (400), cambiar contraseña, login con la nueva y con la antigua, perfil sin token (401) |
 | 6. Recuperar contraseña | Pedir código, **leer el código en Mailpit** (lo guarda solo), código incorrecto (400), formato inválido (400), restablecer, login con la nueva, reusar el código (400), correo no registrado (200 igual) |
 
-1. En Postman: **Import** → arrastra los dos archivos de `postman/` (la colección y el environment `MiApp Local`).
-2. Arriba a la derecha elige el environment **MiApp Local**.
+1. En Postman: **Import** → arrastra los dos archivos de `postman/` (la colección y el environment `CORPALIV Local`).
+2. Arriba a la derecha elige el environment **CORPALIV Local**.
 3. Con el backend arriba, ejecuta las carpetas en orden, o toda la colección con **Run collection**.
 
 Los logins guardan los tokens (`tokenUsuario`, `tokenAdmin`) y los "Crear" guardan los ids (`productoId`, `donacionId`) en el environment: no hay que copiar nada a mano. "Registrar usuario" crea un correo nuevo en cada envío, así se puede correr las veces que quieras.
 
-Por línea de comandos (opcional, con Node instalado): `npx newman run postman/MiApp-AlbaLab.postman_collection.json -e postman/MiApp-Local.postman_environment.json`
+Por línea de comandos (opcional, con Node instalado): `npx newman run postman/Corpaliv-AlbaLab.postman_collection.json -e postman/Corpaliv-Local.postman_environment.json`
 
 ## Probar que la app se conecta (sin abrir Android Studio)
 `prueba-app/probar-backend.jar` es un probador por línea de comandos (hecho en Kotlin, sin Retrofit; la app ahora usa Retrofit) que llama a los mismos endpoints que la app y hace el recorrido completo: registro → login → catálogo → donar → editar → historial → eliminar, la administración de productos con la cuenta ADMIN (crear, editar, borrar) y los casos de error (sin token, 403 para un USER, 404, datos inválidos, token alterado, backend apagado).

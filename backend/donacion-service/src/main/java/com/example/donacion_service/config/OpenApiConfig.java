@@ -24,9 +24,9 @@ public class OpenApiConfig {
     public OpenAPI openApi(@Value("${GATEWAY_URL:http://localhost:9090}") String gatewayUrl) {
         return new OpenAPI()
             .info(new Info()
-                .title("Donaciones (donacion-service)")
-                .version("1.0")
-                .description("Donaciones del usuario del token: cada uno ve, edita y borra solo las suyas."))
+                .title("CORPALIV - Donaciones (donacion-service)")
+                .version("2.0")
+                .description("Donaciones simuladas (no se guarda tarjeta ni CVV). El dueno sale del token: cada usuario ve, edita y borra solo las suyas."))
             .servers(List.of(new Server().url(gatewayUrl).description("API Gateway")))
             // Boton "Authorize": pegar el token que entrega POST /auth/login (sin la palabra Bearer)
             .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))

@@ -15,7 +15,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// JSON de la app. Las reglas son las mismas de DonacionValidator en MiApp.
+// JSON de la app. Las reglas son las mismas de DonacionValidator en la app CORPALIV.
 // "id", "creadaEn" y "estado" los pone el servidor (solo se usan en la respuesta).
 // La tarjeta y el CVV no se reciben: la app no debe enviarlos y, si llegaran, se ignoran.
 @Data

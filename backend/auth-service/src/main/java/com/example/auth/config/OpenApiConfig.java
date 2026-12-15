@@ -23,9 +23,9 @@ public class OpenApiConfig {
     public OpenAPI openApi(@Value("${GATEWAY_URL:http://localhost:9090}") String gatewayUrl) {
         return new OpenAPI()
             .info(new Info()
-                .title("Usuarios (auth-service)")
-                .version("1.0")
-                .description("Registro e inicio de sesion. El login entrega el JWT y el rol (USER o ADMIN). Login y registro no piden token; /auth/perfil si (boton Authorize)."))
+                .title("CORPALIV - Usuarios y perfil (auth-service)")
+                .version("2.0")
+                .description("Registro, inicio de sesion y perfil del usuario. El login entrega el JWT (1 hora) y el rol (USER o ADMIN). Registro y login no piden token; /auth/perfil si (boton Authorize). Administrador: admin@albalab.cl / admin123."))
             .servers(List.of(new Server().url(gatewayUrl).description("API Gateway")))
             // Solo las rutas de /auth/perfil usan el token (ver @SecurityRequirement en PerfilController)
             .components(new Components().addSecuritySchemes("bearerAuth", new SecurityScheme()
