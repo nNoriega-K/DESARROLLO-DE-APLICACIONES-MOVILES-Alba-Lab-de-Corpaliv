@@ -1,20 +1,22 @@
 # Microservicios de MiApp (Alba Lab)
 
-Backend de la app **MiApp**: catálogo de productos y donaciones, con **JWT**, **Docker** y el **mirror de Maven** (Google).
+Backend de la app **MiApp**: usuarios, catálogo de productos, donaciones y recuperación de contraseña, con **JWT**, **Docker** y el **mirror de Maven** (Google).
 
 ```
 App Android ──► api-gateway :9090 ──► auth-service      :9094  /auth/**        (registro y login, entrega el JWT)
                  (valida el JWT)  ├─► producto-service  :9093  /productos/**
-                                  └─► donacion-service  :9095  /donaciones/**
+                                  ├─► donacion-service  :9095  /donaciones/**
+                                  └─► recuperacion-service :9096 /recuperacion/** ──► auth-service (rutas internas)
+                                                                                 └─► Mailpit :1025 (correo de prueba)
 ```
 
 Los servicios `cliente`, `compra` y `pago` del proyecto original se quitaron: la app no los usa (la compra del carrito sigue simulada).
 
 ## Cómo levantarlo
-1. Tener **MySQL** corriendo en tu PC (puerto 3306, usuario `root` sin clave). Las bases `bd_alba_producto` y `bd_alba_donacion` se crean solas; `bd_users` es la de auth-service.
+1. Tener **MySQL** corriendo en tu PC (puerto 3306, usuario `root` sin clave). Las bases `bd_alba_producto`, `bd_alba_donacion` y `bd_alba_recuperacion` se crean solas; `bd_users` es la de auth-service.
 2. `actualizar-maven.bat` (copia la configuración del mirror a cada servicio; ya viene aplicada).
 3. `build-all.bat` (compila con el mirror y genera los `.jar`). Revisa que cada `.jar` pese más de 1 MB: si Maven falla o un `.jar` queda vacío, reintenta una vez y, si sigue mal, **se detiene** y explica qué hacer. Antes seguía de largo y el contenedor se caía con `Invalid or corrupt jarfile`.
-4. `docker compose up -d --build`
+4. `docker compose up -d --build` (la primera vez también descarga la imagen de **Mailpit**, el buzón de correo de prueba).
 
 ## Mirror de Maven
 Maven baja todo desde `https://maven-central.storage-download.googleapis.com/maven2` en vez de Maven Central:
@@ -34,6 +36,8 @@ Maven baja todo desde `https://maven-central.storage-download.googleapis.com/mav
 | GET | `/auth/perfil` | Ver mi perfil: correo, nombre, teléfono y rol (pide token) |
 | PUT | `/auth/perfil` | Modificar nombre y teléfono → 200 (400 si no son válidos) |
 | PUT | `/auth/perfil/clave` | Cambiar contraseña `{"claveActual","claveNueva"}` → 200 (400 si la actual no es correcta) |
+| POST | `/recuperacion/solicitar` | Pedir el código de recuperación → 200 siempre (**sin token**) |
+| POST | `/recuperacion/restablecer` | Código + contraseña nueva → 200 (400 si el código está mal, venció, ya se usó o se bloqueó) |
 | GET | `/productos` | Catálogo completo (cualquier usuario) |
 | GET | `/productos/{id}` | Un producto → 404 si no existe |
 | POST | `/productos` | Crear producto → 201 (**solo ADMIN**, 400 si los datos no son válidos) |
@@ -46,6 +50,18 @@ Maven baja todo desde `https://maven-central.storage-download.googleapis.com/mav
 | DELETE | `/donaciones/{id}` | Eliminarla → 204 |
 
 Reglas del perfil: nombre de 3 a 60 letras (se aceptan tildes y espacios), teléfono opcional de 9 dígitos que empieza con 9, nueva contraseña de al menos 4 caracteres y distinta de la actual. El correo **no se puede cambiar** porque es el dueño de las donaciones. El gateway deja pasar `/auth/**` sin revisar el token, así que `auth-service` valida el JWT de `/auth/perfil` por su cuenta (`PerfilController`) y responde **401** sin token.
+
+## Recuperar contraseña (recuperacion-service)
+1. `POST /recuperacion/solicitar` `{"email": "..."}`: si el correo existe, se envía un **código de 6 dígitos** que vence en **10 minutos**. Responde lo mismo exista o no el correo, para no revelar qué cuentas están registradas.
+2. El correo llega a **Mailpit**, un buzón de prueba que corre en Docker: se ve en **http://localhost:8025**. Los correos no salen a internet.
+3. `POST /recuperacion/restablecer` `{"email", "codigo", "claveNueva"}`: si el código está bien, `recuperacion-service` le pide a `auth-service` que cambie la contraseña.
+
+Seguridad:
+- Se guarda el **hash SHA-256** del código, nunca el código.
+- Cada código sirve **una sola vez**. Al pedir uno nuevo, los anteriores dejan de servir.
+- Se bloquea después de **5 intentos** fallidos.
+- `recuperacion-service` habla con `auth-service` por **rutas internas** (`/interno/usuarios/existe` y `/interno/usuarios/clave`). El gateway no las publica, porque solo enruta `/auth/**`, y además piden el encabezado `X-Clave-Interna` con la clave `CLAVE_INTERNA` del compose.
+- Si Mailpit no está encendido, el código queda en el log: `docker compose logs recuperacion-service` (solo para pruebas locales).
 
 Reglas del producto: nombre de 3 a 255 caracteres, precio entre 1 y 10.000.000, categoría obligatoria, disponibles ≥ 0 (o `null` = sin control de stock), y si hay `tipoOpcion` debe haber al menos una opción.
 
@@ -71,17 +87,17 @@ Reglas del producto: nombre de 3 a 255 caracteres, precio entre 1 y 10.000.000, 
 - Las imágenes siguen en la app: se asocian por el campo `imagen`.
 
 ## Documentación Swagger (en el navegador)
-Con el backend arriba, abre **http://localhost:9090/swagger-ui.html**. Es un solo Swagger para los tres microservicios: arriba a la derecha, en **Select a definition**, eliges *Usuarios (auth-service)*, *Productos (producto-service)* o *Donaciones (donacion-service)*.
+Con el backend arriba, abre **http://localhost:9090/swagger-ui.html**. Es un solo Swagger para los cuatro microservicios: arriba a la derecha, en **Select a definition**, eliges *Usuarios (auth-service)*, *Productos (producto-service)*, *Donaciones (donacion-service)* o *Recuperacion (recuperacion-service)*.
 
 - Cada endpoint tiene su descripción, los códigos de respuesta y un ejemplo de body listo.
 - Para probar un endpoint con **Try it out**: primero haz login en *Usuarios* (`POST /auth/login`), copia el `token`, ve a Productos o Donaciones, toca **Authorize** y pégalo (sin la palabra Bearer). Para crear, editar o borrar productos usa el token de `admin@albalab.cl`.
 - Las pruebas salen por el gateway (`http://localhost:9090`), igual que la app y Postman.
-- Cada servicio también tiene su Swagger propio: `http://localhost:9094/swagger-ui.html` (auth), `:9093` (productos) y `:9095` (donaciones). El JSON OpenAPI está en `/v3/api-docs`.
+- Cada servicio también tiene su Swagger propio: `http://localhost:9094/swagger-ui.html` (auth), `:9093` (productos), `:9095` (donaciones) y `:9096` (recuperación). El JSON OpenAPI está en `/v3/api-docs`.
 
 Cómo está armado: cada microservicio usa `springdoc-openapi-starter-webmvc-ui` 3.0.3 (para Spring Boot 4) y genera su documentación desde los controladores (`@Tag`, `@Operation`, `@Schema`). El gateway usa `springdoc-openapi-starter-webflux-ui` 2.6.0 (Spring Boot 3.3) y junta las tres: las rutas `/doc/auth`, `/doc/productos` y `/doc/donaciones` llevan al `/v3/api-docs` de cada servicio.
 
 ## Probar con Postman
-En la carpeta `postman/` hay una colección lista con **32 requests** y sus pruebas automáticas:
+En la carpeta `postman/` hay una colección lista con **40 requests** y sus pruebas automáticas:
 
 | Carpeta | Qué hace |
 |---|---|
@@ -90,6 +106,7 @@ En la carpeta `postman/` hay una colección lista con **32 requests** y sus prue
 | 3. Donaciones (CRUD) | Crear → listar → ver → actualizar → eliminar → ver eliminada (404) |
 | 4. Seguridad y validaciones | 401 sin token y con token alterado, 403 usuario normal, 400 datos inválidos, 404 |
 | 5. Perfil (modificar perfil) | Ver perfil, modificar nombre y teléfono, nombre inválido (400), clave actual incorrecta (400), cambiar contraseña, login con la nueva y con la antigua, perfil sin token (401) |
+| 6. Recuperar contraseña | Pedir código, **leer el código en Mailpit** (lo guarda solo), código incorrecto (400), formato inválido (400), restablecer, login con la nueva, reusar el código (400), correo no registrado (200 igual) |
 
 1. En Postman: **Import** → arrastra los dos archivos de `postman/` (la colección y el environment `MiApp Local`).
 2. Arriba a la derecha elige el environment **MiApp Local**.

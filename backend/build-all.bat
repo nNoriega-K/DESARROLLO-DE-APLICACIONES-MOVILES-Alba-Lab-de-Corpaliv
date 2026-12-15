@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-rem Compila los 4 microservicios usando el mirror de Maven (configuracion-maven\settings.xml)
+rem Compila los 5 microservicios usando el mirror de Maven (configuracion-maven\settings.xml)
 rem y deja el .jar de cada uno en su carpeta target\ (el Dockerfile lo copia a la imagen).
 rem Despues: docker compose up -d --build
 rem
@@ -14,14 +14,14 @@ cd /d "%~dp0"
 rem Borra solo los contenedores e imagenes de ESTE proyecto
 docker compose down --rmi local
 
-for %%S in (api-gateway auth-service producto-service donacion-service) do (
+for %%S in (api-gateway auth-service producto-service donacion-service recuperacion-service) do (
     call :compilar %%S
     if errorlevel 1 goto :fallo
 )
 
 echo.
 echo ============================================================
-echo  Los 4 .jar estan listos. Ahora ejecuta:
+echo  Los 5 .jar estan listos. Ahora ejecuta:
 echo      docker compose up -d --build
 echo ============================================================
 exit /b 0

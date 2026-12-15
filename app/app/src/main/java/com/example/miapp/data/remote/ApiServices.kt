@@ -8,6 +8,8 @@ import com.example.miapp.data.remote.dto.CambiarClaveRequest
 import com.example.miapp.data.remote.dto.MensajeResponse
 import com.example.miapp.data.remote.dto.PerfilDto
 import com.example.miapp.data.remote.dto.ProductoDto
+import com.example.miapp.data.remote.dto.RestablecerClaveRequest
+import com.example.miapp.data.remote.dto.SolicitarCodigoRequest
 import com.example.miapp.data.remote.dto.TipoCambioResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -37,6 +39,15 @@ interface AuthService {
 
     @PUT("auth/perfil/clave")
     suspend fun cambiarClave(@Body datos: CambiarClaveRequest): MensajeResponse
+}
+
+// recuperacion-service (por el gateway). No piden token: el usuario olvido su contrasena.
+interface RecuperacionService {
+    @POST("recuperacion/solicitar")
+    suspend fun solicitar(@Body datos: SolicitarCodigoRequest): MensajeResponse
+
+    @POST("recuperacion/restablecer")
+    suspend fun restablecer(@Body datos: RestablecerClaveRequest): MensajeResponse
 }
 
 // producto-service (por el gateway). GET: cualquier usuario; POST/PUT/DELETE: solo ADMIN.

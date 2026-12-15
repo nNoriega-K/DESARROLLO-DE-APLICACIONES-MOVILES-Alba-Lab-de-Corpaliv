@@ -28,6 +28,8 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeExchange(exchanges -> exchanges
                 .pathMatchers("/auth/**").permitAll()
+                // Olvide mi contrasena: el usuario todavia no tiene token
+                .pathMatchers("/recuperacion/**").permitAll()
                 // Swagger UI unificado y la documentacion de cada microservicio (no piden token)
                 .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/doc/**").permitAll()
                 .anyExchange().authenticated()

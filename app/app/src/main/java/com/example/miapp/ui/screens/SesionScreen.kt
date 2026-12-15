@@ -19,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,7 +47,8 @@ fun RequiereSesion(motivo: String, contenido: @Composable () -> Unit) {
     }
 }
 
-// Formulario de ingreso / creacion de cuenta contra auth-service
+// Formulario de ingreso / creacion de cuenta contra auth-service.
+// Desde aqui se abre "Olvide mi contrasena" (RecuperarClaveScreen, contra recuperacion-service).
 @Composable
 fun SesionScreen(
     motivo: String,
@@ -52,6 +56,21 @@ fun SesionScreen(
     viewModel: SesionViewModel = viewModel()
 ) {
     val form by viewModel.form.collectAsState()
+
+    // rememberSaveable: si se gira el telefono, sigue en la pantalla de recuperacion
+    var recuperando by rememberSaveable { mutableStateOf(false) }
+    if (recuperando) {
+        RecuperarClaveScreen(
+            correoInicial = form.correo,
+            onVolver = { correo ->
+                viewModel.usarCorreoRecuperado(correo)
+                recuperando = false
+            },
+            modifier = modifier
+        )
+        return
+    }
+
     val procesando by viewModel.procesando.collectAsState()
     val error by viewModel.error.collectAsState()
 
@@ -111,6 +130,16 @@ fun SesionScreen(
                     )
                 } else {
                     Text(if (form.creandoCuenta) "Crear cuenta e ingresar" else "Ingresar")
+                }
+            }
+
+            if (!form.creandoCuenta) {
+                TextButton(
+                    onClick = { recuperando = true },
+                    enabled = !procesando,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("¿Olvidaste tu contraseña?")
                 }
             }
 

@@ -7,4 +7,5 @@ object Backend {
     val auth = AuthApi()
     val productos = ProductoApi()
     val donaciones = DonacionApi()
+    val recuperacion = RecuperacionApi()
 }

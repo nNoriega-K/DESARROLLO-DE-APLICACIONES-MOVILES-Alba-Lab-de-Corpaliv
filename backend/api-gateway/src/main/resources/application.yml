@@ -30,6 +30,11 @@ spring:
           predicates:
             - Path=/donaciones/**
 
+        - id: recuperacion-service
+          uri: http://recuperacion-service:9096
+          predicates:
+            - Path=/recuperacion/**
+
         # Documentacion Swagger de cada microservicio: /doc/xxx -> /v3/api-docs del servicio
         - id: auth-docs
           uri: http://auth-service:9094
@@ -52,6 +57,13 @@ spring:
           filters:
             - SetPath=/v3/api-docs
 
+        - id: recuperacion-docs
+          uri: http://recuperacion-service:9096
+          predicates:
+            - Path=/doc/recuperacion
+          filters:
+            - SetPath=/v3/api-docs
+
 # Swagger UI unificado: http://localhost:9090/swagger-ui.html
 # Arriba a la derecha ("Select a definition") se elige el microservicio.
 springdoc:
@@ -64,4 +76,6 @@ springdoc:
         url: /doc/productos
       - name: Donaciones (donacion-service)
         url: /doc/donaciones
+      - name: Recuperacion (recuperacion-service)
+        url: /doc/recuperacion
     urls-primary-name: Usuarios (auth-service)

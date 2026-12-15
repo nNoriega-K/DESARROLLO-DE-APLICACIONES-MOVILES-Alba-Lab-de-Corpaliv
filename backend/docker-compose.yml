@@ -4,6 +4,8 @@
 
 x-common-env: &common-env
   SECRET: "esta_es_mi_compleja_clave_secreta"
+  # Clave entre microservicios: recuperacion-service la manda a las rutas internas de auth-service
+  CLAVE_INTERNA: "clave_interna_alba_lab"
 
 services:
 
@@ -18,6 +20,7 @@ services:
       - auth-service
       - producto-service
       - donacion-service
+      - recuperacion-service
 
   # Registro y login: entrega el JWT (con el rol USER o ADMIN)
   auth-service:
@@ -45,3 +48,25 @@ services:
       - "9095:9095"
     environment:
       <<: *common-env
+
+  # "Olvide mi contrasena": codigo de 6 digitos por correo y nueva contrasena
+  recuperacion-service:
+    build: ./recuperacion-service
+    ports:
+      - "9096:9096"
+    environment:
+      <<: *common-env
+      AUTH_URL: "http://auth-service:9094"
+      MAIL_HOST: "mailpit"
+      MAIL_PORT: "1025"
+    depends_on:
+      - auth-service
+      - mailpit
+
+  # Buzon de correo de PRUEBA: recibe los correos y no los manda a internet.
+  # Bandeja de entrada en el navegador: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"

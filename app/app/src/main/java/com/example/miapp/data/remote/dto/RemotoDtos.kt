@@ -40,6 +40,17 @@ data class CambiarClaveRequest(
     val claveNueva: String
 )
 
+// ---------- recuperacion-service ----------
+data class SolicitarCodigoRequest(
+    val email: String
+)
+
+data class RestablecerClaveRequest(
+    val email: String,
+    val codigo: String,
+    val claveNueva: String
+)
+
 // ---------- producto-service ----------
 data class ProductoDto(
     val id: Long? = null,

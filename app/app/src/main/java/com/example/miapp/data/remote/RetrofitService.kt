@@ -42,6 +42,7 @@ object RetrofitService {
     val auth: AuthService by lazy { retrofitGateway.create(AuthService::class.java) }
     val productos: ProductoService by lazy { retrofitGateway.create(ProductoService::class.java) }
     val donaciones: DonacionService by lazy { retrofitGateway.create(DonacionService::class.java) }
+    val recuperacion: RecuperacionService by lazy { retrofitGateway.create(RecuperacionService::class.java) }
 
     // ---------- 2) API externa ----------
     private val clienteExterno: OkHttpClient = OkHttpClient.Builder()

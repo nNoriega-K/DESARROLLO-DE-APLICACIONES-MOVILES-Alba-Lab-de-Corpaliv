@@ -81,6 +81,12 @@ class SesionViewModel(
         }
     }
 
+    // Al volver de "Olvide mi contrasena": deja el correo escrito y la clave vacia, en modo ingresar
+    fun usarCorreoRecuperado(correo: String) {
+        _form.value = SesionForm(correo = correo.trim())
+        _error.value = null
+    }
+
     fun cerrarSesion() = Sesion.cerrar()
 
     companion object {
