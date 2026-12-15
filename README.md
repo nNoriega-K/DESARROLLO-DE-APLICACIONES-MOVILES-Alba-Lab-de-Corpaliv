@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # CORPALIV
 
 Aplicación móvil Android desarrollada para la asignatura **DSY1105 Desarrollo de Aplicaciones Móviles**, en el contexto de CORPALIV y su Red Sociolaboral Alba Lab.
